@@ -90,10 +90,11 @@ final class Store {
   init() {
     #if DEBUG
       let testing = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+      file = URL.applicationSupportDirectory.appending(path: testing ? "test.json" : "ledger.json")
     #else
       let testing = false
+      file = URL.applicationSupportDirectory.appending(path: "ledger.json")
     #endif
-    file = URL.applicationSupportDirectory.appending(path: testing ? "test.json" : "ledger.json")
     do {
       try FileManager.default.createDirectory(
         at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
