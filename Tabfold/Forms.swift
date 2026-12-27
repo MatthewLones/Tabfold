@@ -45,6 +45,7 @@ struct NewGroup: View {
         TextField("Group name", text: $name).field()
         TextField("Your name", text: $me).field()
         TextField("Friends, separated by commas", text: $others, axis: .vertical).field()
+          .accessibilityIdentifier("friends")
         Text("Use a different name for each person. You can choose who shares each bill.").font(
           .footnote
         ).foregroundStyle(.secondary)

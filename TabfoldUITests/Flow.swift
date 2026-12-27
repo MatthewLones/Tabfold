@@ -53,7 +53,7 @@ final class Flow: XCTestCase {
     let me = app.textFields["Your name"]
     me.tap()
     me.typeText("Sam")
-    let friends = app.textViews.firstMatch
+    let friends = app.descendants(matching: .any)["friends"]
     friends.tap()
     friends.typeText("Alex, Mia")
     let save = app.buttons["Create group"]
