@@ -65,6 +65,21 @@ import Foundation
     precondition(rows[2].contains("\"'  =SUM(\"\"A\"\",2)\""))
     precondition(rows[2].hasSuffix("\"650\",\"351\",\"\""))
     precondition(rows[3].contains("Reimbursement") && !g.csv.contains("hidden.example"))
-    print("Splits, corrections, settlements, persistence, replay, CSV and JSON passed.")
+    var refund = Group(name: "Home", currency: "CAD", people: ["A", "B"], me: "A")
+    refund.entries.append(
+      Entry(
+        title: "Refund", amount: 102, payer: "A", shares: ["A": 51, "B": 51], author: "A",
+        kind: .income, icon: "gift.fill", originalCurrency: "USD", originalAmount: 75))
+    precondition(refund.mine == -51 && refund.total == -102 && refund.share == -51)
+    refund.entries.append(
+      Entry(
+        title: "Transfer", amount: 51, payer: "A", shares: [:], recipient: "B", author: "B",
+        kind: .transfer))
+    precondition(refund.payments.isEmpty && refund.total == -102)
+    precondition(refund.records.map(\.kind) == ["Income", "Transfer"])
+    precondition(refund.csv.contains("\"USD\",\"75\""))
+    print(
+      "Splits, corrections, settlements, income, transfers, persistence, replay, CSV and JSON passed."
+    )
   }
 }

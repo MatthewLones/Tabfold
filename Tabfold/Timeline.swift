@@ -21,8 +21,7 @@ extension Group {
     return entries.enumerated().map { index, entry in
       LedgerRecord(
         sequence: index + 1, entry: entry,
-        kind: entry.recipient != nil
-          ? "Reimbursement" : entry.replaces == nil ? "Expense" : "Correction",
+        kind: entry.replaces == nil ? entry.typeName : "Correction",
         replacesSequence: entry.replaces.flatMap { positions[$0] },
         replacedBySequence: replacements[entry.id])
     }
@@ -61,7 +60,8 @@ extension Group {
       [
         "sequence", "type", "expense_date_utc", "recorded_at_utc", "title", "currency",
         "amount_cents", "payer", "recipient", "recorded_by", "agent", "replaces_sequence",
-        "replaced_by_sequence", "entry_id", "replaces_id", "group_id", "group_name",
+        "replaced_by_sequence", "entry_id", "replaces_id", "group_id", "group_name", "entry_type",
+        "original_currency", "original_amount_cents", "icon",
       ] + people.map { "share_cents: " + $0 }
     var rows = [header.map(quote).joined(separator: ",")]
     for record in records {
@@ -74,7 +74,8 @@ extension Group {
       fields += [
         record.replacesSequence.map(String.init) ?? "",
         record.replacedBySequence.map(String.init) ?? "",
-        e.id, e.replaces ?? "", id, name,
+        e.id, e.replaces ?? "", id, name, e.typeName, e.originalCurrency ?? "",
+        e.originalAmount.map(String.init) ?? "", e.icon ?? "",
       ]
       fields += people.map { e.shares[$0].map(String.init) ?? "" }
       rows.append(fields.map(quote).joined(separator: ","))

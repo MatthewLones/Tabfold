@@ -55,9 +55,10 @@ def balances() -> dict[str, object]:
     for e in g["entries"]:
         if e["id"] in old:
             continue
-        net[e["payer"]] += e["amount"]
+        sign = -1 if e.get("kind") == "Income" else 1
+        net[e["payer"]] += sign * e["amount"]
         for name, share in e["shares"].items():
-            net[name] -= share
+            net[name] -= sign * share
         if e.get("recipient"):
             net[e["recipient"]] -= e["amount"]
     return {"name": g["name"], "currency": g["currency"], "me": g["me"], "cents": net}

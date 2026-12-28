@@ -80,123 +80,6 @@ struct NewGroup: View {
   }
 }
 
-struct ExpenseForm: View {
-  let group: Group
-  var prior: Entry?
-  @Environment(Store.self) var store
-  @Environment(\.dismiss) var dismiss
-  @State var name = ""
-  @State var price = ""
-  @State var payer: String
-  @State var included: Set<String>
-  @State var custom = false
-  @State var amounts = [String: String]()
-  @State var date = Date()
-  @State var error = ""
-  @State var id = UUID().uuidString
-  init(group: Group, prior: Entry? = nil) {
-    self.group = group
-    self.prior = prior
-    _payer = State(initialValue: prior?.payer ?? group.me)
-    _included = State(initialValue: Set(prior?.shares.keys.map { $0 } ?? group.people))
-    if let e = prior {
-      _name = State(initialValue: e.title)
-      _price = State(initialValue: String(format: "%.2f", Double(e.amount) / 100))
-      _date = State(initialValue: e.when)
-      _custom = State(
-        initialValue: e.shares
-          != Entry.divide(e.amount, among: group.people.filter { e.shares[$0] != nil }))
-      _amounts = State(
-        initialValue: e.shares.mapValues { String(format: "%.2f", Double($0) / 100) })
-    }
-  }
-  var members: [String] { group.people.filter(included.contains) }
-  var shares: [String: Int] {
-    if !custom { return Entry.divide(price.cents ?? 0, among: members) }
-    return Dictionary(uniqueKeysWithValues: members.map { ($0, amounts[$0]?.cents ?? -1) })
-  }
-  var valid: Bool {
-    !name.trimmed.isEmpty && name.trimmed.count <= 100 && (price.cents ?? 0) > 0 && !members.isEmpty
-      && shares.values.min() ?? -1 >= 0 && shares.values.reduce(0, +) == price.cents
-  }
-  var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 15) {
-        SheetTop(prior == nil ? "Add expense" : "Edit expense")
-        HStack {
-          Text(group.currency).foregroundStyle(Style.blue)
-          TextField("0.00", text: $price).font(
-            .face(42, .semibold)
-          )
-          .keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier(
-            "amount")
-        }.padding(.vertical, 8).field()
-        TextField("What was it for?", text: $name).field().accessibilityIdentifier("description")
-        HStack {
-          Text("Paid by")
-          Spacer()
-          Picker("Paid by", selection: $payer) {
-            ForEach(group.people, id: \.self) { Text(group.label($0)).tag($0) }
-          }
-        }.field()
-        DatePicker(
-          "Date", selection: $date, in: Date(timeIntervalSince1970: 0)...Date(),
-          displayedComponents: .date
-        ).field()
-        Picker("Split", selection: $custom) {
-          Text("Equal split").tag(false)
-          Text("Exact amounts").tag(true)
-        }.pickerStyle(.segmented)
-        ForEach(group.people, id: \.self) { who in
-          HStack {
-            Button {
-              if included.contains(who) { included.remove(who) } else { included.insert(who) }
-            } label: {
-              HStack {
-                Image(systemName: included.contains(who) ? "checkmark.circle.fill" : "circle")
-                  .foregroundStyle(included.contains(who) ? Style.blue : .secondary)
-                Text(group.label(who))
-                Spacer()
-              }.contentShape(Rectangle()).frame(minHeight: 42)
-            }.buttonStyle(Press())
-            if included.contains(who) {
-              if custom {
-                TextField(
-                  "0.00", text: Binding(get: { amounts[who] ?? "" }, set: { amounts[who] = $0 })
-                ).keyboardType(.decimalPad)
-                  .multilineTextAlignment(.trailing).field().frame(width: 130)
-              } else {
-                Text(group.money(shares[who] ?? 0)).monospacedDigit()
-              }
-            }
-          }
-        }
-        if custom {
-          Text(
-            group.money((price.cents ?? 0) - shares.values.filter { $0 > 0 }.reduce(0, +))
-              + " remaining"
-          ).foregroundStyle(.secondary)
-        }
-        if !error.isEmpty { Text(error).foregroundStyle(.orange) }
-      }.panel().sensoryFeedback(.selection, trigger: included)
-    }.scrollDismissesKeyboard(.interactively)
-      .safeAreaInset(edge: .bottom) {
-        Action(prior == nil ? "Save expense" : "Save correction", "checkmark") {
-          let e = Entry(
-            id: id, title: name.trimmed, amount: price.cents ?? 0, payer: payer,
-            shares: shares, replaces: prior?.id, date: date.timeIntervalSince1970, author: group.me)
-          Task {
-            do {
-              try await store.post(e, to: group)
-              dismiss()
-            } catch { self.error = error.localizedDescription }
-          }
-        }.disabled(!valid || store.busy).padding(.horizontal, 20).padding(.vertical, 8).background(
-          Style.ink)
-      }
-  }
-}
-
 struct EntryDetail: View {
   let group: Group
   let entry: Entry
@@ -221,6 +104,16 @@ struct EntryDetail: View {
           if let prior = record?.replacesSequence { Text("Corrects #\(prior)") }
           if let next = record?.replacedBySequence { Text("Corrected by #\(next)") }
         }.font(.face(14))
+        if let code = entry.originalCurrency, let cents = entry.originalAmount {
+          Text(
+            "Original amount " + (Decimal(cents) / 100).formatted(.currency(code: code)) + " "
+              + code)
+        }
+        let receipt = Album.folder(group.id).appending(path: entry.id + ".jpg")
+        if FileManager.default.fileExists(atPath: receipt.path) {
+          LocalPhoto(url: receipt, thumbnail: false).frame(maxHeight: 360).clipShape(
+            RoundedRectangle(cornerRadius: 18))
+        }
         if !entry.shares.isEmpty { Text("Original split").font(.face(16, .bold)) }
         ForEach(group.people, id: \.self) { member in
           if let share = entry.shares[member] {
@@ -254,7 +147,7 @@ struct EntryDetail: View {
         }
       }.panel()
     }.sheet(isPresented: $editing, onDismiss: { dismiss() }) {
-      ExpenseForm(group: group, prior: entry).sheetStyle()
+      ExpenseForm(group: group, prior: entry)
     }
   }
 }

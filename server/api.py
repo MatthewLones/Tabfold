@@ -33,6 +33,10 @@ class Entry(Strict):
     date: float = Field(ge=0, le=253402300799)
     author: str = ""
     agent: bool = False
+    kind: Literal["Expense", "Income", "Transfer"] | None = None
+    icon: str | None = Field(default=None, max_length=50)
+    originalCurrency: Literal["USD", "EUR", "GBP", "CAD", "NZD", "AUD", "INR"] | None = None
+    originalAmount: int | None = Field(default=None, gt=0, le=LIMIT)
     recordedAt: float | None = Field(default=None, ge=0, le=253402300799)
 
 
@@ -108,6 +112,8 @@ def issue(db, group, person, agent, revoke=False):
 def validate(entry, people, previous, replaced):
     check(valid_id(entry.id) and entry.title.strip() and entry.payer in people)
     check(entry.id not in previous and entry.author in people)
+    check((entry.originalCurrency is None) == (entry.originalAmount is None))
+    check(entry.kind is None or (entry.kind == "Transfer") == (entry.recipient is not None))
     if entry.recipient is not None:
         check(not entry.shares and entry.recipient in people and entry.recipient != entry.payer)
         check(entry.replaces is None)
@@ -163,7 +169,7 @@ def grant(request: Grant, authorization: str = Header("")):
 def append(entry: Entry, authorization: str = Header("")):
     with transaction() as db:
         g, agent = authorize(db, authorization)
-        check(not agent or (entry.payer == g["me"] and entry.recipient is None and entry.replaces is None),
+        check(not agent or (entry.kind in (None, "Expense") and entry.payer == g["me"] and entry.recipient is None and entry.replaces is None),
               "Agents may only add their own expenses.", 403)
         entry.author, entry.agent = g["me"], agent
         entries = g["entries"]
@@ -175,15 +181,16 @@ def append(entry: Entry, authorization: str = Header("")):
             return g
         check(len(entries) < 100000 and entry.date <= time() + 86400)
         validate(entry, set(g["people"]), previous, {e.get("replaces") for e in entries})
-        if entry.recipient:
+        if entry.recipient and entry.kind != "Transfer":
             balance = dict.fromkeys(g["people"], 0)
             replaced = {e.get("replaces") for e in entries}
             for e in entries:
                 if e["id"] in replaced:
                     continue
-                balance[e["payer"]] += e["amount"]
+                sign = -1 if e.get("kind") == "Income" else 1
+                balance[e["payer"]] += sign * e["amount"]
                 for p, share in e["shares"].items():
-                    balance[p] -= share
+                    balance[p] -= sign * share
                 if e.get("recipient"):
                     balance[e["recipient"]] -= e["amount"]
             check(entry.amount <= min(-balance[entry.payer], balance[entry.recipient]),

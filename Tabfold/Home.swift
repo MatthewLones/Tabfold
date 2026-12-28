@@ -49,7 +49,7 @@ struct GroupCard: View {
       HStack(spacing: 14) {
         Badge(g.symbol, 54).accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 4) {
-          Text(g.name).font(.face(17, .semibold)).tracking(-0.4).lineLimit(2)
+          Text(g.name).font(.body.weight(.semibold)).lineLimit(2)
           if balance {
             Text(g.balanceLabel).foregroundStyle(Style.muted).font(.face(13))
           }
@@ -172,7 +172,7 @@ struct GroupPage: View {
     VStack(spacing: 0) {
       VStack(spacing: 8) {
         Badge(g.symbol, 52).accessibilityHidden(true)
-        Text(g.name).font(Style.heading(21)).tracking(-0.5).multilineTextAlignment(.center)
+        Text(g.name).font(.title2.bold()).multilineTextAlignment(.center)
           .lineLimit(2).minimumScaleFactor(0.65).accessibilityIdentifier("groupTitle")
         Picker("View", selection: $section) {
           ForEach(Section.allCases, id: \.self) { section in Text(section.rawValue).tag(section) }
@@ -297,7 +297,7 @@ struct GroupPage: View {
       finding = false
     }
     .exportHistory(g, type: $exportType)
-    .sheet(isPresented: $add) { ExpenseForm(group: g).sheetStyle() }
+    .sheet(isPresented: $add) { ExpenseForm(group: g) }
     .sheet(isPresented: $settling) { Settlement(group: g).sheetStyle() }
     .sheet(isPresented: $share) { Connections(group: g).sheetStyle() }
     .sheet(isPresented: $agent) { Connections(group: g, agentOnly: true).sheetStyle() }
@@ -325,7 +325,7 @@ struct GroupPage: View {
   }
   func bottomAction(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      Text(title).font(.face(16, .semibold)).tracking(-0.45).padding(.horizontal, 16)
+      Text(title).font(.body.weight(.medium)).padding(.horizontal, 16)
         .frame(minHeight: 48).charcoalButton()
     }.buttonStyle(Press()).padding(.top, 18).padding(.bottom, -6)
       .frame(maxWidth: .infinity).background(
@@ -335,8 +335,8 @@ struct GroupPage: View {
   }
   func total(_ title: String, _ value: Int) -> some View {
     VStack(spacing: 2) {
-      Text(title).foregroundStyle(Style.muted).font(.face(12))
-      Text(g.money(value)).font(.face(17, .bold)).lineLimit(1)
+      Text(title).foregroundStyle(Style.muted).font(.system(.caption, design: .rounded))
+      Text(g.money(value)).font(.system(.body, design: .rounded, weight: .bold)).lineLimit(1)
         .minimumScaleFactor(0.55)
     }.frame(maxWidth: .infinity)
   }

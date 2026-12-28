@@ -6,6 +6,8 @@ struct EntryRow: View {
   let e: Entry
   var old = false
   var symbol: String {
+    if let icon = e.icon, Badge.glyphs[icon] != nil { return icon }
+    if e.kind == .income { return "transfer" }
     if e.recipient != nil { return "arrow.uturn.left" }
     let text = e.title.lowercased()
     let types = [
@@ -25,15 +27,19 @@ struct EntryRow: View {
       Badge(symbol, 34).accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 3) {
-          Text(e.recipient == nil ? e.title : "Reimbursement").strikethrough(old).lineLimit(2).font(
-            .face(16.5, .medium)
-          ).tracking(-0.48)
+          Text(e.recipient == nil || e.kind == .transfer ? e.title : "Reimbursement").strikethrough(
+            old
+          ).lineLimit(2).font(
+            .body
+          )
           if e.agent {
             Image(systemName: "sparkles").foregroundStyle(Style.blue).accessibilityLabel("Agent")
           }
         }
-        (Text(e.recipient == nil ? "Paid by " : "Transferred by ").font(.face(12, .medium))
-          + Text(e.payer + (e.payer == g.me ? " (me)" : "")).font(.face(12, .bold)))
+        (Text(
+          e.kind == .income ? "Received by " : e.recipient == nil ? "Paid by " : "Transferred by "
+        ).font(.footnote)
+          + Text(e.payer + (e.payer == g.me ? " (me)" : "")).font(.footnote.bold()))
           .foregroundStyle(Style.muted).lineLimit(2).tracking(-0.2)
         if old {
           Text("Previous version").font(.caption).foregroundStyle(.secondary)
@@ -42,7 +48,9 @@ struct EntryRow: View {
         }
       }
       Spacer(minLength: 0)
-      Text(g.money(e.amount)).font(.face(17, .bold))
+      Text((e.kind == .income ? "+" : "") + g.money(e.amount)).foregroundStyle(
+        e.kind == .income ? Style.mint : .white
+      ).font(.system(.body, design: .rounded, weight: .bold))
         .tracking(-0.3).lineLimit(1).minimumScaleFactor(0.65).layoutPriority(1)
     }.padding(.horizontal, 19).padding(.vertical, 9).frame(minHeight: 62)
       .background(Style.sheet, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
@@ -78,7 +86,9 @@ struct Timeline: View {
       }
       ForEach(order, id: \.self) { date in
         Text(date.formatted(.dateTime.month(.abbreviated).day().year()))
-          .font(.face(17, .semibold)).tracking(-0.45).padding(.top, date == order.first ? 11 : 25)
+          .font(.system(.body, design: .rounded, weight: .semibold)).padding(
+            .top, date == order.first ? 11 : 25
+          )
           .padding(.bottom, 3)
         ForEach(days[date] ?? []) { e in
           Button {
@@ -103,7 +113,9 @@ struct History: View {
   private func records(_ group: Group) -> [LedgerRecord] {
     var rows = group.records.filter { record in
       let e = record.entry
-      if filter == 1 && e.recipient != nil || filter == 2 && e.recipient == nil
+      if filter == 1 && (e.recipient != nil || e.kind == .income)
+        || filter == 2 && e.recipient == nil
+        || filter == 4 && e.kind != .income
         || filter == 3 && e.replaces == nil && record.replacedBySequence == nil
       {
         return false
@@ -159,8 +171,9 @@ struct History: View {
           TextField("Find a bill or payer", text: $search).field()
           Picker("Entry type", selection: $filter) {
             Text("All").tag(0)
-            Text("Expenses").tag(1)
-            Text("Payments").tag(2)
+            Text("Bills").tag(1)
+            Text("Income").tag(4)
+            Text("Transfers").tag(2)
             Text("Edits").tag(3)
           }.pickerStyle(.segmented)
           Button {

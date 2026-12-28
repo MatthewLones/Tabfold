@@ -213,6 +213,7 @@ final class Store {
       var event = e
       event.recordedAt = Date.now.timeIntervalSince1970
       g.entries.append(event)
+      try g.validate()
     }
     try update(g)
     pulse += 1
@@ -235,7 +236,13 @@ extension Group {
         members.contains(e.author), (1...9_999_999_999).contains(e.amount),
         (0...253_402_300_799).contains(e.date), (0...253_402_300_799).contains(e.recordedAt ?? 0)
       else { throw invalid }
+      guard (e.originalCurrency == nil) == (e.originalAmount == nil),
+        (1...9_999_999_999).contains(e.originalAmount ?? 1),
+        Self.locales[e.originalCurrency ?? currency] != nil,
+        e.kind != .transfer || e.recipient != nil
+      else { throw invalid }
       if let to = e.recipient {
+        guard e.kind == nil || e.kind == .transfer else { throw invalid }
         guard members.contains(to), to != e.payer, e.shares.isEmpty, e.replaces == nil else {
           throw invalid
         }

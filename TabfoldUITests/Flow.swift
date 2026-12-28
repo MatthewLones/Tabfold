@@ -33,6 +33,7 @@ final class Flow: XCTestCase {
     add.tap()
     let price = app.textFields["amount"]
     XCTAssertTrue(price.waitForExistence(timeout: 5))
+    capture("AddForm")
     price.tap()
     price.typeText("40")
     let purpose = app.textFields["description"]
@@ -70,6 +71,33 @@ final class Flow: XCTestCase {
     app.buttons["Close"].tap()
     app.buttons["openHistoryGroup"].tap()
     XCTAssertTrue(add.waitForExistence(timeout: 5))
+  }
+
+  func testIncomeAndTransfer() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-uiTesting"]
+    app.launch()
+    XCTAssertTrue(app.buttons["group.Lisbon"].waitForExistence(timeout: 18))
+    app.buttons["group.Lisbon"].tap()
+    for mode in ["Income", "Transfer"] {
+      let add = app.buttons["addExpense"]
+      XCTAssertTrue(add.waitForExistence(timeout: 6))
+      add.tap()
+      app.buttons[mode].firstMatch.tap()
+      capture(mode)
+      let purpose = app.textFields["description"]
+      purpose.tap()
+      purpose.typeText(mode == "Income" ? "Hotel refund" : "Cash payment")
+      let amount = app.textFields["amount"]
+      amount.tap()
+      amount.typeText("8")
+      app.buttons["Save " + mode.lowercased()].tap()
+      let item = app.buttons.containing(
+        NSPredicate(format: "label CONTAINS %@", mode == "Income" ? "Hotel refund" : "Cash payment")
+      ).firstMatch
+      XCTAssertTrue(item.waitForExistence(timeout: 8))
+    }
   }
 
   func testExport() {

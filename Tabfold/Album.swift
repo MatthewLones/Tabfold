@@ -125,7 +125,7 @@ struct Album: View {
   }
 }
 
-private struct LocalPhoto: View {
+struct LocalPhoto: View {
   let url: URL
   let thumbnail: Bool
   @State private var image: UIImage?

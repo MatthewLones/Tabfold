@@ -23,6 +23,17 @@ struct Entry: Codable, Identifiable, Equatable {
   var author: String
   var agent = false
   var recordedAt: Double?
+  enum Kind: String, Codable, CaseIterable {
+    case expense = "Expense"
+    case income = "Income"
+    case transfer = "Transfer"
+  }
+  var kind: Kind?
+  var icon: String?
+  var originalCurrency: String?
+  var originalAmount: Int?
+  var sign: Int { kind == .income ? -1 : 1 }
+  var typeName: String { kind?.rawValue ?? (recipient == nil ? "Expense" : "Reimbursement") }
   var when: Date { Date(timeIntervalSince1970: date) }
 
   static func divide(_ cents: Int, among people: [String]) -> [String: Int] {
@@ -56,9 +67,9 @@ struct Group: Codable, Identifiable {
     if let icon, Self.icons.contains(icon) { return icon }
     return sample ? "tram.fill" : "house.fill"
   }
-  var total: Int { expenses.reduce(0) { $0 + $1.amount } }
-  var paid: Int { expenses.filter { $0.payer == me }.reduce(0) { $0 + $1.amount } }
-  var share: Int { expenses.reduce(0) { $0 + ($1.shares[me] ?? 0) } }
+  var total: Int { expenses.reduce(0) { $0 + $1.sign * $1.amount } }
+  var paid: Int { expenses.filter { $0.payer == me }.reduce(0) { $0 + $1.sign * $1.amount } }
+  var share: Int { expenses.reduce(0) { $0 + $1.sign * ($1.shares[me] ?? 0) } }
   var balanceLabel: String { mine == 0 ? "Settled up" : mine > 0 ? "You’re owed" : "You owe" }
   mutating func migrateDemoCurrency() {
     if sample && server == nil && currency == "EUR" && name == "Lisbon" {
@@ -73,8 +84,8 @@ struct Group: Codable, Identifiable {
   var balances: [String: Int] {
     var net = Dictionary(uniqueKeysWithValues: people.map { ($0, 0) })
     for e in active {
-      net[e.payer, default: 0] += e.amount
-      for (member, cost) in e.shares { net[member, default: 0] -= cost }
+      net[e.payer, default: 0] += e.sign * e.amount
+      for (member, cost) in e.shares { net[member, default: 0] -= e.sign * cost }
       if let person = e.recipient { net[person, default: 0] -= e.amount }
     }
     return net

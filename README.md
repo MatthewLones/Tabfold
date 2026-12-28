@@ -14,7 +14,8 @@ An ad-free iPhone ledger for shared expenses. Split a bill in a few taps, keep e
 Open **Tabfold.xcodeproj** in Xcode and run the **Tabfold** scheme on an iPhone simulator. The app targets iOS 18 and later. Choose your own signing team and bundle identifier to run on a device. Debug builds start with a fictional Lisbon group. Open its menu to archive or remove it. Release builds start empty.
 
 - **Groups** opens first. Tap + to create a group, choose its emoji, and add friends. New groups default to CAD. Tap any group card to open its ledger. Use the group menu to edit the name or icon, add people to a local group, archive it, or open its full history.
-- **Expenses** shows each day's bills and payments. My expenses is your share of the bills, regardless of who paid. Equal splits assign spare cents in roster order. Exact splits must match the bill total.
+- **Expenses** shows each day's bills and payments. My expenses is your share of bills less your share of income, regardless of who paid. Equal splits assign spare cents in roster order. Exact splits must match the bill total.
+- **Add expense** supports bills, income and transfers. Income reduces net spending and credits each participant's share against the person who received the funds. A transfer records money already sent between two members and leaves spending unchanged. When entering a foreign amount, also enter the amount actually charged in the group currency. Exports keep both values. Receipt photos stay in the group album on this phone.
 - **Balances** shows how much each person owes or is owed. Tap a person for their bills. Settle up records a payment that already happened. Tabfold never moves money. The Requests tab summarizes active groups separately by currency.
 - **Photos** keeps a private album on this device for each group. Select pictures using the system picker. Tabfold saves smaller JPEG copies. Removing a copy leaves your camera roll intact. Photos stay out of sync and agent tools.
 - **History** opens the selected group's original ledger. Entries are numbered in the order they were added. Search, filter, or reverse the list. Tap a record to see its original split, author, edit links and balances immediately after that event. Tap the group name to reopen its page.
@@ -29,7 +30,7 @@ Use **… → Export history** inside the group or the export icon on History. S
 
 - Sequence numbers start at 1. A bill's date is separate from the time it was recorded. Older records without a known recording time keep their position and leave that time blank.
 - CSV has a row per event, UTC timestamps, original payer, recipient, author, linked revision numbers and one share column per member. All amounts are integer cents. An empty share means the member was excluded. Spreadsheet formula prefixes are escaped.
-- JSON preserves the exact original text, UUIDs, member shares and timestamps in Unix seconds. To reproduce a past balance, take records through the desired sequence, discard events replaced within that prefix and apply the remaining splits and reimbursements. Suggested payments are never saved until confirmed.
+- JSON preserves the exact original text, UUIDs, member shares and timestamps in Unix seconds. To reproduce a past balance, take records through the desired sequence, discard events replaced within that prefix and apply the remaining splits and transfers. For income, reverse the signs of both the receiver's amount and the participants' shares. Suggested payments are never saved until confirmed.
 
 ## Sharing
 
@@ -91,7 +92,7 @@ xcrun swiftc Tabfold/Ledger.swift Tabfold/Timeline.swift Tests/LedgerTests.swift
 
 ## Typography
 
-[Montserrat](https://github.com/JulietaUla/Montserrat) is distributed under the [SIL Open Font License](Tabfold/Fonts/OFL.txt). Icons use system emoji and SF Symbols.
+[Montserrat](https://github.com/JulietaUla/Montserrat) is distributed under the [SIL Open Font License](Tabfold/Fonts/OFL.txt). The expense sheet uses the standard and rounded iOS system fonts. Icons use system emoji and SF Symbols.
 
 ## Before a public launch
 

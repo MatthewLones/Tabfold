@@ -55,7 +55,7 @@ struct Action: View {
       action()
     } label: {
       let label = Label(title, systemImage: icon)
-        .font(.face(16, .semibold)).padding(.horizontal, 16).padding(.vertical, 12)
+        .font(.body.weight(.semibold)).padding(.horizontal, 16).padding(.vertical, 12)
         .frame(maxWidth: .infinity).frame(minHeight: 56)
       if light {
         label.foregroundStyle(.white).primarySurface()

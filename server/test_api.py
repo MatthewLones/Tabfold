@@ -60,6 +60,16 @@ class LedgerTest(unittest.TestCase):
         self.send(a, 401)
         self.assertEqual(self.client.get("/group", headers=b).status_code, 200)
 
+    def test_income_and_transfer(self):
+        self.send(self.grant("A", True), 403, kind="Income")
+        self.send(self.owner, 400, kind="Transfer")
+        self.send(self.owner, 400, originalCurrency="USD")
+        self.send(self.owner, kind="Income", originalCurrency="USD", originalAmount=70, icon="gift.fill")
+        payment = dict(id=str(uuid4()), payer="A", shares={}, recipient="B", amount=50)
+        self.assertEqual(len(self.send(self.owner, **payment)["entries"]), 2)
+        # A manual transfer can be recorded even after debts are settled.
+        self.send(self.owner, kind="Transfer", **(payment | {"id":str(uuid4())}))
+
     def test_validation(self):
         self.send(self.owner, 400, shares={"A":100})
         self.send(self.owner, 400, shares={"C":101})

@@ -18,8 +18,10 @@ struct GroupBalances: View {
     return (g.mine > 0 ? "From " : "To ") + names.joined(separator: ", ")
   }
   private var personSummary: String {
-    let paid: Int = g.expenses.filter { $0.payer == selected }.reduce(0) { $0 + $1.amount }
-    let cost: Int = g.expenses.reduce(0) { $0 + ($1.shares[selected] ?? 0) }
+    let paid: Int = g.expenses.filter { $0.payer == selected }.reduce(0) {
+      $0 + $1.sign * $1.amount
+    }
+    let cost: Int = g.expenses.reduce(0) { $0 + $1.sign * ($1.shares[selected] ?? 0) }
     return "Paid \(g.money(paid))  ·  Share \(g.money(cost))"
   }
   private func sortedMembers(_ net: [String: Int]) -> [String] {
@@ -40,7 +42,7 @@ struct GroupBalances: View {
             Badge(g.mine == 0 ? "paid" : "transfer", 50)
             VStack(alignment: .leading, spacing: 4) {
               Text(g.mine == 0 ? "You’re settled up" : "\(g.balanceLabel) \(g.money(abs(g.mine)))")
-                .font(.face(17, .semibold)).tracking(-0.45)
+                .font(.system(.body, design: .rounded, weight: .semibold)).tracking(-0.45)
               if !payments.isEmpty {
                 Text(counterparties)
                   .font(.face(13)).foregroundStyle(Style.muted).lineLimit(2)
@@ -62,7 +64,7 @@ struct GroupBalances: View {
           }.buttonStyle(Press()).accessibilityIdentifier("reimbursements")
         }
         HStack {
-          Text("Balances").font(.face(17, .semibold))
+          Text("Balances").font(.system(.body, design: .rounded, weight: .semibold))
           Spacer()
           Button {
             sorted.toggle()
@@ -100,12 +102,12 @@ struct GroupBalances: View {
       Text(
         p.split(separator: " ").prefix(2).map { String($0.prefix(1)) }.joined().uppercased()
       )
-      .font(.face(18, .bold)).foregroundStyle(Color(white: 0.74))
+      .font(.system(.title2, design: .rounded, weight: .bold)).foregroundStyle(Color(white: 0.74))
       .frame(width: 40, height: 40).background(.white.opacity(0.22), in: Circle())
-      Text(p + (p == g.me ? " (me)" : "")).font(.face(17)).tracking(-0.45).lineLimit(1)
+      Text(p + (p == g.me ? " (me)" : "")).font(.body).lineLimit(1)
       Spacer()
       Text((value > 0 ? "+" : "") + g.money(value)).font(
-        .face(17, .semibold)
+        .system(.body, design: .rounded, weight: .semibold)
       )
       .foregroundStyle(
         value > 0
