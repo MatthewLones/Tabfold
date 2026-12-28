@@ -34,3 +34,8 @@ private/
 *.apk
 *.aab
 local.properties
+
+# Cloudflare local state and development credentials
+.wrangler/
+.dev.vars*
+node_modules/

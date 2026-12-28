@@ -51,7 +51,11 @@ Use **… → Export history** inside the group or the export icon on History. S
 
 ## Sharing
 
-This is a development build. No hosted service or tracking is bundled. The app works locally first. The optional Python service provides a common ledger for phones and agents. The simulator can reach the Mac through loopback.
+The apps start with local storage. To sync phones and agents, use one [Cloudflare Worker with durable SQLite storage](server/cloud/README.md) or run the Python service below. Both hosts support the same clients and invitation codes. Each host keeps a separate database. No private endpoint or credentials are bundled in the apps.
+
+If you already have an invitation, choose **Profile → Join a group**. The group owner can use a host setup code in **… → Share group** and issue personal codes under **… → Invitations**.
+
+### Python host
 
 From the repository root, use Python 3.11 or later. The tests use Python 3.13.
 
@@ -74,7 +78,7 @@ An agent key is specific to one member in one group. Open **… → Agent access
 
 ### Streamable HTTP
 
-In an MCP client that supports a private bearer token, use the displayed server URL ending in `/mcp` and set the token from **Share bearer key** in the client's secret field. Only agent tokens are accepted. The host must be reachable from that client. Clients that require OAuth need a separate integration. No public server is provided.
+In an MCP client that supports a private bearer token, use the displayed server URL ending in `/mcp` and set the token from **Share bearer key** in the client's secret field. Only agent tokens are accepted. The host must be reachable from that client. Clients that require OAuth need a separate integration. Use the address shown by your group’s host.
 
 ### Local stdio
 
