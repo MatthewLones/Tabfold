@@ -1,0 +1,35 @@
+# Tabfold for Android
+
+This native Kotlin client uses the same [ledger service](../README.md#sharing), per-member invitations and [MCP permissions](../README.md#connect-an-mcp-agent) as the iPhone app. Groups start local. Shared groups refresh every eight seconds while open in the foreground. Pull down or choose **… → Refresh** to check immediately. Photos and receipts remain on the phone.
+
+<p>
+  <img src="../Docs/Android/groups.png" width="200" alt="Android group list">
+  <img src="../Docs/Android/expenses.png" width="200" alt="Android expenses">
+  <img src="../Docs/Android/add.png" width="200" alt="Add an expense">
+  <img src="../Docs/Android/balances.png" width="200" alt="Balances">
+</p>
+
+## Try the app
+
+Use Android 9 or later. Open this directory in Android Studio with Android SDK 36, build tools 36.0.0 and a compatible JDK. Run the app on a device or emulator. From this directory you can also run `./gradlew :app:assembleDebug` and install `app/build/outputs/apk/debug/app-debug.apk`. Keep the same signing key for updates. Uninstalling to change signing keys can erase local data.
+
+1. Choose **Explore a sample** to create a local Lisbon group. Open its menu to remove the sample. For a real group, add everyone once on the owner's phone.
+2. With a reachable HTTPS host, the owner selects **… → Share group** and enters the host setup code. This uploads all group entries. Keep that code private.
+3. In **… → Invitations**, issue a code for each friend. Each friend chooses **Profile → Join a group** on either phone platform and enters their own code. Independently created groups with the same name remain separate.
+4. Add a bill on one device and check the other. Record a correction or repayment and compare **History** on both devices. In the history view, use the arrows to switch groups or the export button for a complete CSV or JSON file. Exports are readable by anyone with access to the file.
+
+## Tests
+
+Run `./gradlew :app:testDebugUnitTest` using JDK 21 or later for the Robolectric UI tests. The JVM uses a test-only key provider. Check the camera, system picker, haptic feedback, Keystore and recent-apps preview on hardware before distributing a build.
+
+On macOS, run the cross-platform check from the repository root with Xcode, Kotlin, a JDK, the server Python environment and an org.json JVM jar. The test starts an isolated loopback server, uses synthetic data and removes its temporary ledger afterward.
+
+```sh
+export JSON_JAR=/absolute/path/to/json.jar
+.venv/bin/python android/tests/cross_platform.py
+kotlinc android/app/src/main/java/app/tabfold/Ledger.kt android/tests/ModelTest.kt \
+  -cp "$JSON_JAR" -include-runtime -d /tmp/tabfold-model.jar
+java -cp "/tmp/tabfold-model.jar:$JSON_JAR" app.tabfold.ModelTestKt
+```
+
+The shared-server test compiles the Swift and Kotlin clients and checks invitations, retries, corrections, income, agent attribution and reimbursements. It compares CSV bytes and decoded JSON, including revision links. It checks that the test host and credentials stay out of the exports.

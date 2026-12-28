@@ -15,3 +15,12 @@ __pycache__/
 *.db*
 *.local.*
 private/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+*.jks
+*.keystore
+*.apk
+*.aab
+local.properties

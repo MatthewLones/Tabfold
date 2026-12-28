@@ -1,0 +1,6 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add_expense" android:shortcutShortLabel="@string/add_expense">
+        <intent android:action="app.tabfold.ADD_EXPENSE"
+            android:targetPackage="app.tabfold" android:targetClass="app.tabfold.MainActivity"/>
+    </shortcut>
+</shortcuts>
