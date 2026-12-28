@@ -8,6 +8,16 @@ build/
 *.p8
 *.p12
 *.mobileprovision
+*.ipa
+*.provisionprofile
+*.cer
+*.pfx
+*.pem
+*.key
+*.xcdistributionlogs
+ExportOptions.plist
+DistributionSummary.plist
+Packaging.log
 .env*
 .venv/
 __pycache__/

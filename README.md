@@ -30,6 +30,17 @@ Android uses a blue cover while paused and secure windows. The system may show a
 
 Local groups work without an account or a network. Personal data stays in the app container unless you share it or use a connected service. Removing the app can erase local history. Keep a separate backup.
 
+## Private iPhone testing
+
+Tabfold uses ad hoc distribution for private iPhone testing. The public repository contains source code and screenshots with fictional data. Each tester needs a registered iPhone and a separately signed build.
+
+1. Collect each tester’s device ID privately. [Register the iPhone with Apple](https://developer.apple.com/help/account/devices/register-a-single-device/) under the team signing Tabfold.
+2. In Xcode, select the Tabfold scheme and a physical iOS destination, then choose **Product → Archive**. The scheme archives the Release configuration.
+3. In Organizer, select the archive and choose **Distribute App → Release Testing**. Check that the intended phones are included before exporting. For manual device selection, [create an ad hoc provisioning profile](https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile/).
+4. Send the exported `.ipa` privately to those testers. Follow [Apple’s installation instructions](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices) for registered devices. Keep device lists, signing files and signed builds out of GitHub.
+
+Installing the app gives each tester a local ledger. For access to an existing shared group, issue a separate [personal invitation](#sharing). Android testers use an Android build and can join the same group.
+
 ## Export a group
 
 Use **… → Export history** inside the group or the export icon on History. Save a CSV spreadsheet or JSON archive in Files. Both include the entire group history even when a search or filter is active. They contain member names and private expenses. Neither includes photos, credentials or host details.
