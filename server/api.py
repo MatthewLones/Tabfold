@@ -44,6 +44,7 @@ class Group(Strict):
     entries: list[Entry] = Field(default_factory=list, max_length=100000)
     archived: bool = False
     sample: bool = False
+    icon: str | None = Field(default=None, max_length=40)
 
 
 class Grant(Strict):

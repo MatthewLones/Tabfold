@@ -80,7 +80,8 @@ final class Store {
   var current: Group? {
     groups.first { $0.id == selected } ?? groups.first { !$0.archived } ?? groups.first
   }
-  var page = Page.home
+  var page = Page.groups
+  var path: [String] = []
   var busy = false
   var warning: String?
   var pulse = 0
@@ -101,6 +102,9 @@ final class Store {
       if !testing && FileManager.default.fileExists(atPath: file.path) {
         groups = try JSONDecoder().decode([Group].self, from: Data(contentsOf: file))
         for g in groups { try g.validate() }
+        var migrated = groups
+        for i in migrated.indices { migrated[i].migrateDemoCurrency() }
+        if migrated.map(\.currency) != groups.map(\.currency) { try persist(migrated) }
         selected = UserDefaults.standard.string(forKey: "selected") ?? ""
       } else {
         #if DEBUG
@@ -113,12 +117,14 @@ final class Store {
       warning = "Couldn’t open your ledger. The original file has been left untouched."
     }
   }
-  func choose(_ g: Group) {
+  var initialSection = ""
+  func choose(_ g: Group, open: Bool = true, section: String = "Expenses") {
+    initialSection = section
     selected = g.id
     if !ProcessInfo.processInfo.arguments.contains("-uiTesting") {
       UserDefaults.standard.set(selected, forKey: "selected")
     }
-    page = .home
+    if open { path = [g.id] }
   }
   func persist(_ next: [Group]) throws {
     guard !locked else { throw Problem("Ledger unavailable. Reopen the app.") }
@@ -145,15 +151,21 @@ final class Store {
     g.server = link.address
     try link.save(g.id)
     try update(g)
-    choose(g)
+    choose(g, open: expected == nil)
   }
   func share(_ g: Group, code: String) async throws {
     let admin = try Connection(code)
     let key: Connection.Key = try await admin.send("groups", JSONEncoder().encode(g))
     try await accept(Connection(admin.address + "#" + key.token), expected: g.id)
   }
-  func refresh() async {
-    guard !busy, let g = current, let server = g.server else {
+  func refreshAll() async {
+    for group in groups where group.server != nil && !group.archived {
+      guard !Task.isCancelled else { return }
+      await refresh(group)
+    }
+  }
+  func refresh(_ group: Group? = nil) async {
+    guard !busy, let g = group ?? current, let server = g.server else {
       if !locked { warning = nil }
       return
     }

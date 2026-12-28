@@ -3,19 +3,20 @@
 An ad-free iPhone ledger for shared expenses. Split a bill in a few taps, keep every correction, and let a trusted assistant record expenses with your permission.
 
 <p>
-  <img src="Docs/Home.png" width="300" alt="Tabfold with sample expenses in Lisbon">
-  <img src="Docs/Agent.png" width="300" alt="An agent added an 84 euro dinner shared by four people">
+  <img src="Docs/Groups.png" width="240" alt="Group cards with individual icons">
+  <img src="Docs/Expenses.png" width="240" alt="A group’s daily ledger">
+  <img src="Docs/Balances.png" width="240" alt="How much each person owes or is owed">
 </p>
 
 ## Try it
 
-Open **Tabfold.xcodeproj** in Xcode and run the **Tabfold** scheme on an iPhone simulator. The app targets iOS 18 and later. Debug builds start with a fictional Lisbon trip. You can remove it under Settings. Release builds start empty. Choose a signing team and a unique bundle identifier to run on a device.
+Open **Tabfold.xcodeproj** in Xcode and run the **Tabfold** scheme on an iPhone simulator. The app targets iOS 18 and later. Choose your own signing team and bundle identifier to run on a device. Debug builds start with a fictional Lisbon group. Open its menu to archive or remove it. Release builds start empty.
 
-- **Groups** creates a local ledger with a fixed roster and one currency. Use distinct names. The first name belongs to the owner. Archiving hides a group from active use on that device.
-- **Home** shows the selected group. Tap its title to switch groups. Swipe between pages or drag the bottom bar and release to select.
-- **Add expense** supports equal and exact splits. Money is stored in integer cents. The first participants in roster order receive any extra cents.
-- **Settle up** records a suggested payment that already happened. Tabfold never transfers money. The receipt shows spending and your share separately from the net balance.
-- **History** includes payments and all previous versions. Tap a current bill to correct it. Share the ledger as CSV text for your own records.
+- **Groups** opens first. Tap + to create a group, choose its icon, and add friends. New groups default to CAD. Tap any group card to open its ledger. Use the group menu to edit the name or icon, add people to a local group, archive it, or open its full history.
+- **Expenses** shows each day's bills and payments. My expenses is your share of the bills, regardless of who paid. Equal splits assign spare cents in roster order. Exact splits must match the bill total.
+- **Balances** shows how much each person owes or is owed. Tap a person for their bills. Settle up records a payment that already happened. Tabfold never moves money. The bottom Balances tab summarizes active groups separately by currency.
+- **Photos** keeps a private album on this device for each group. Select pictures using the system picker. Tabfold saves smaller JPEG copies. Removing a copy leaves your camera roll intact. Photos stay out of sync and agent tools.
+- **History** preserves previous versions after corrections. Switch groups, filter payments and edits, or share the ledger as CSV text. Tap the group name to reopen its page.
 - **Shortcuts** offers “Add an expense” for a bill you paid. Enter a unique group name, a description and a decimal amount. Review the equal split before confirming.
 
 Local groups work without an account or a network. Personal data stays in the app container unless you share it or use a connected service. Removing the app can erase local history. Keep a separate backup.
@@ -33,15 +34,15 @@ python3 -m venv .venv
 ```
 
 1. Keep the terminal open. The private setup code changes each time the process starts. Existing group keys stay valid in the same database.
-2. Open your group, tap the people icon, paste the **host setup code**, and choose **Share this group**. This sends all member names and entries to the host. Only share with everyone's permission.
-3. Reopen **Members & agents** and tap **Invite** beside a friend. Send their private code directly. They paste it in **Groups → Join a group**. A replacement invitation invalidates their previous phone and agent keys.
+2. Open your group, choose **… → Share group**, paste the **host setup code**, and choose **Share this group**. This sends all member names and entries to the host. Only share with everyone's permission.
+3. Open **… → Invitations** and tap **Invite** beside a friend. Send their private code directly. They paste it in **Groups → Join a group**. A replacement invitation invalidates their previous phone and agent keys.
 4. The open group refreshes every eight seconds in the foreground. Pull down to refresh immediately. Shared ledgers need connectivity for writes. A cached copy remains readable offline.
 
 The loopback host is for Simulator development. To connect physical phones, run the service behind a trusted HTTPS endpoint reachable by all participants. Set a long random `TABFOLD_SETUP` secret and an absolute persistent `TABFOLD_DB` path, then run `.venv/bin/python -m uvicorn api:app --app-dir server --host 127.0.0.1 --port 8741` behind the proxy. The setup code is the HTTPS origin followed by `#` and the secret. Keep that code with the host. Give friends only their individual invitations.
 
 ## Connect an MCP agent
 
-1. In the shared group, open **Members & agents → Create agent key → Share private code**. Creating another key revokes the previous one for that member. Each bridge process serves one group.
+1. In the shared group, open **… → Agent access → Create agent key → Share private code**. Creating another key revokes the previous one for that member. Each bridge process serves one group.
 2. Set the environment variable `TABFOLD_CODE` in your MCP client's secret settings to the full agent code including its server address. Never use the owner's setup code or a phone invitation. Never paste keys into a prompt, issue or repository.
 3. Configure a **stdio** server with the absolute path to the virtual environment's Python executable and the absolute path to `server/bridge.py` as its only argument. For clients that inherit the variable from their launch environment, a typical configuration is below.
 
@@ -58,7 +59,7 @@ The loopback host is for Simulator development. To connect physical phones, run 
 
 Ask “I paid €84 for dinner. Split it equally among the four of us.” The agent should check the currency and roster with `balances`, request approval, then call `add_expense` with 8400 cents, an ISO date with timezone, and a fresh UUID. Retries must reuse the original arguments. Use `history` to retrieve prior records. Agent entries show a sparkle.
 
-Agent keys can read the full group history and add bills paid by their linked member. They cannot edit, record payments or issue invitations. The client must enforce approval for writes. The key itself can authorize a write without an additional phone prompt. Disconnect it from **Members & agents → Revoke agent access**.
+Agent keys can read the full group history and add bills paid by their linked member. They cannot edit, record payments or issue invitations. The client must enforce approval for writes. The key itself can authorize a write without an additional phone prompt. Disconnect it from **… → Agent access → Revoke agent access**.
 
 ## Tests
 

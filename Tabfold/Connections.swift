@@ -32,6 +32,7 @@ struct Join: View {
 
 struct Connections: View {
   let group: Group
+  var agentOnly = false
   @Environment(Store.self) var store
   @Environment(\.dismiss) var dismiss
   @State var code = ""
@@ -42,23 +43,24 @@ struct Connections: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 15) {
-        SheetTop("Members & agents")
+        SheetTop(agentOnly ? "Agent access" : group.server == nil ? "Share group" : "Invitations")
         Text(group.name).font(.headline)
-        ForEach(group.people, id: \.self) { person in
-          HStack {
-            Text(person + (person == group.me ? " (you)" : ""))
-            Spacer()
-            Text(group.money(group.balances[person] ?? 0)).monospacedDigit()
-            if group.server != nil && group.me == group.people.first && person != group.me {
-              Button("Invite") { confirm = person }.foregroundStyle(Style.mint)
-            }
-          }.frame(minHeight: 33)
+        if group.server != nil && !agentOnly {
+          ForEach(group.people, id: \.self) { person in
+            HStack {
+              Text(person + (person == group.me ? " (you)" : ""))
+              Spacer()
+
+              if group.server != nil && group.me == group.people.first && person != group.me {
+                Button("Invite") { confirm = person }.foregroundStyle(Style.mint)
+              }
+            }.frame(minHeight: 33)
+          }
         }
-        Divider()
         if group.server == nil {
           Detail(
-            "server.rack", "Connect a host",
-            "To invite friends or an MCP agent, run the Tabfold server and paste its setup code. This sends the group’s full history and names to that host."
+            "link", "Set up sharing",
+            "Enter a code from a trusted Tabfold host. Group names and bill history will sync to that host. Photos stay on your phone."
           )
           SecureField("Host setup code", text: $code).field().textContentType(.oneTimeCode)
           Action("Share this group", "link") {
@@ -75,7 +77,7 @@ struct Connections: View {
             "Server setup guide",
             destination: URL(string: "https://github.com/MatthewLones/Tabfold#sharing")!
           ).foregroundStyle(Style.mint)
-        } else {
+        } else if agentOnly {
           Detail(
             "sparkles", "Agent access",
             "An agent can read everyone’s entries and add expenses as you in this group. It cannot settle, edit or invite. Get everyone’s permission first."

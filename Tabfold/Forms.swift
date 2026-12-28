@@ -31,9 +31,8 @@ struct NewGroup: View {
   @State var name = ""
   @State var me = ""
   @State var others = ""
-  @State var currency =
-    Group.locales[Locale.current.currency?.identifier ?? ""] != nil
-    ? Locale.current.currency!.identifier : "USD"
+  @State var currency = Group.defaultCurrency
+  @State var icon = Group.icons[0]
   @State var error = ""
   var people: [String] {
     [me.trimmed] + others.split(separator: ",").map { String($0).trimmed }.filter { !$0.isEmpty }
@@ -42,7 +41,10 @@ struct NewGroup: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 15) {
         SheetTop("New group")
-        TextField("Group name", text: $name).field()
+        HStack {
+          IconPicker(icon: $icon)
+          TextField("Group name", text: $name).field()
+        }.sensoryFeedback(.selection, trigger: icon)
         TextField("Your name", text: $me).field()
         TextField("Friends, separated by commas", text: $others, axis: .vertical).field()
           .accessibilityIdentifier("friends")
@@ -64,7 +66,8 @@ struct NewGroup: View {
             error = "Use 2–50 distinct names, each up to 40 characters."
             return
           }
-          let g = Group(name: name.trimmed, currency: currency, people: people, me: me.trimmed)
+          let g = Group(
+            name: name.trimmed, currency: currency, people: people, me: me.trimmed, icon: icon)
           do {
             try store.update(g)
             store.choose(g)
@@ -91,7 +94,6 @@ struct ExpenseForm: View {
   @State var date = Date()
   @State var error = ""
   @State var id = UUID().uuidString
-  @AppStorage("haptics") private var haptics = true
   init(group: Group, prior: Entry? = nil) {
     self.group = group
     self.prior = prior
@@ -173,7 +175,7 @@ struct ExpenseForm: View {
           ).foregroundStyle(.secondary)
         }
         if !error.isEmpty { Text(error).foregroundStyle(.orange) }
-      }.panel().sensoryFeedback(.selection, trigger: included) { _, _ in haptics }
+      }.panel().sensoryFeedback(.selection, trigger: included)
     }.scrollDismissesKeyboard(.interactively)
       .safeAreaInset(edge: .bottom) {
         Action(prior == nil ? "Save expense" : "Save correction", "checkmark") {

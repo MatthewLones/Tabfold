@@ -1,8 +1,8 @@
 import SwiftUI
 
 enum Style {
-  static let ink = Color(red: 0.105, green: 0.111, blue: 0.123)
-  static let sheet = Color(red: 0.141, green: 0.15, blue: 0.163)
+  static let ink = Color(red: 0.052, green: 0.055, blue: 0.064)
+  static let sheet = Color(red: 0.109, green: 0.114, blue: 0.126)
   static let mint = Color(red: 0.66, green: 0.92, blue: 0.82)
   static func heading(_ size: CGFloat = 44) -> Font {
     .system(size: size, weight: .semibold, design: .serif)
@@ -27,7 +27,6 @@ struct Action: View {
   var light: Bool = true
   let action: () -> Void
   @Environment(\.isEnabled) private var enabled
-  @AppStorage("haptics") private var haptics = true
   @State private var taps = 0
   init(_ title: String, _ icon: String, light: Bool = true, action: @escaping () -> Void) {
     self.title = title
@@ -49,7 +48,7 @@ struct Action: View {
         label.foregroundStyle(.white).charcoalButton(prominent: true)
       }
     }.buttonStyle(Press()).opacity(enabled ? 1 : 0.52)
-      .sensoryFeedback(.impact(weight: .light), trigger: taps) { _, _ in haptics }
+      .sensoryFeedback(.impact(weight: .light), trigger: taps)
   }
 }
 
@@ -85,11 +84,49 @@ extension View {
   func plate() -> some View {
     self.padding(17).frame(maxWidth: .infinity, alignment: .leading)
       .background(
-        Color(red: 0.15, green: 0.16, blue: 0.171),
+        Style.sheet,
         in: RoundedRectangle(cornerRadius: 25, style: .continuous))
   }
   func sheetStyle() -> some View {
     self.presentationCornerRadius(38).presentationBackground(Style.sheet)
       .presentationDragIndicator(.visible).preferredColorScheme(.dark)
+  }
+}
+
+struct Badge: View {
+  let symbol: String
+  let side: CGFloat
+  init(_ symbol: String, _ side: CGFloat) {
+    self.symbol = symbol
+    self.side = side
+  }
+  var accent: Color {
+    switch symbol {
+    case "tram.fill", "lightbulb.fill", "sun.max.fill", "cup.and.saucer.fill", "guitars.fill":
+      return Color(red: 1, green: 0.77, blue: 0.39)
+    case "creditcard.fill", "bed.double.fill", "wineglass.fill", "car.fill", "backpack.fill":
+      return Color(red: 0.77, green: 0.7, blue: 1)
+    case "fork.knife", "flame.fill", "heart.fill", "arrow.up.right",
+      "takeoutbag.and.cup.and.straw.fill", "gift.fill", "ticket.fill":
+      return Color(red: 1, green: 0.57, blue: 0.47)
+    case "airplane", "arrow.uturn.left", "water.waves", "snowflake", "sailboat.fill", "map.fill",
+      "train.side.front.car":
+      return Color(red: 0.48, green: 0.79, blue: 1)
+    default: return Style.mint
+    }
+  }
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: side * 0.35, style: .continuous)
+    Image(systemName: symbol)
+      .font(.system(size: side * 0.46, weight: .semibold))
+      .symbolRenderingMode(.hierarchical)
+      .foregroundStyle(accent)
+      .frame(width: side, height: side)
+      .background(
+        LinearGradient(
+          colors: [accent.opacity(0.19), accent.opacity(0.09)], startPoint: .topLeading,
+          endPoint: .bottomTrailing), in: shape
+      )
+      .overlay(shape.strokeBorder(accent.opacity(0.12), lineWidth: 0.65))
   }
 }

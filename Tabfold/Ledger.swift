@@ -43,6 +43,27 @@ struct Group: Codable, Identifiable {
   var server: String?
   var archived = false
   var sample = false
+  var icon: String?
+  static let defaultCurrency = "CAD"
+  static let icons = [
+    "house.fill", "beach.umbrella.fill", "tram.fill", "wineglass.fill", "airplane", "tent.fill",
+    "snowflake", "cart.fill", "mountain.2.fill", "birthday.cake.fill", "sun.max.fill", "flame.fill",
+    "gift.fill", "car.fill", "fork.knife", "soccerball", "guitars.fill", "sailboat.fill",
+    "leaf.fill", "map.fill", "water.waves", "bicycle", "backpack.fill", "heart.fill", "star.fill"
+  ]
+  var symbol: String {
+    if let icon, Self.icons.contains(icon) { return icon }
+    return sample ? "tram.fill" : "house.fill"
+  }
+  var total: Int { expenses.reduce(0) { $0 + $1.amount } }
+  var paid: Int { expenses.filter { $0.payer == me }.reduce(0) { $0 + $1.amount } }
+  var share: Int { expenses.reduce(0) { $0 + ($1.shares[me] ?? 0) } }
+  var balanceLabel: String { mine == 0 ? "Settled up" : mine > 0 ? "You’re owed" : "You owe" }
+  mutating func migrateDemoCurrency() {
+    if sample && server == nil && currency == "EUR" && name == "Lisbon" {
+      currency = Self.defaultCurrency
+    }
+  }
   var active: [Entry] {
     let replaced = Set(entries.compactMap(\.replaces))
     return entries.filter { !replaced.contains($0.id) }
@@ -86,7 +107,7 @@ struct Group: Codable, Identifiable {
   func label(_ person: String) -> String { person == me ? "You" : person }
   static var demo: Group {
     let names = ["Sam", "Alex", "Mia", "Theo"]
-    var g = Group(name: "Lisbon", currency: "EUR", people: names, me: "Sam", sample: true)
+    var g = Group(name: "Lisbon", currency: defaultCurrency, people: names, me: "Sam", sample: true)
     for (i, item) in [
       ("Apartment", 24000, 0), ("Airport taxi", 3800, 2), ("Groceries", 6640, 1),
       ("Dinner by the river", 11200, 3), ("Coffee & pastries", 2880, 0),

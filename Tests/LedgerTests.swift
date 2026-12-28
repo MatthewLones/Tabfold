@@ -6,6 +6,17 @@ import Foundation
     for value in ["-1", "1.111", "1e3", "9,00.00", "", "∞"] {
       precondition(value.cents == nil)
     }
+    var sample = Group.demo
+    precondition(sample.currency == "CAD" && sample.symbol == "tram.fill")
+    sample.currency = "EUR"
+    let entries = sample.entries
+    var other = sample
+    other.sample = false
+    other.migrateDemoCurrency()
+    precondition(other.currency == "EUR")
+    sample.migrateDemoCurrency()
+    precondition(sample.currency == "CAD" && sample.entries == entries)
+    precondition(sample.paid - sample.share == sample.mine)
     var g = Group(name: "Weekend", currency: "USD", people: ["S", "M", "R"], me: "S")
     for amount in 1...1001 {
       let shares = Entry.divide(amount, among: g.people)

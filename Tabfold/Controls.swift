@@ -44,16 +44,15 @@ extension View {
 }
 
 enum Page: Int, CaseIterable {
-  case home, groups, history, settings
-  var title: String { ["Home", "Groups", "History", "Settings"][rawValue] }
+  case groups, balances, history
+  var title: String { ["Groups", "Balances", "History"][rawValue] }
   var icon: String {
-    ["house.fill", "person.2.fill", "clock.arrow.circlepath", "gearshape.fill"][rawValue]
+    ["person.2.fill", "dollarsign", "clock.arrow.circlepath"][rawValue]
   }
 }
 
 struct Dock: View {
   @Binding var selected: Page
-  @AppStorage("haptics") private var haptics = true
   @Environment(\.accessibilityReduceMotion) private var reduced
   @GestureState private var preview: Page?
   @GestureState private var offset: CGSize = .zero
@@ -121,6 +120,6 @@ struct Dock: View {
     .offset(reduced ? .zero : offset)
     .animation(reduced ? nil : .spring(response: 0.18, dampingFraction: 0.77), value: offset)
     .padding(.horizontal, 14).padding(.vertical, 8)
-    .sensoryFeedback(.selection, trigger: target) { _, _ in haptics }
+    .sensoryFeedback(.selection, trigger: target)
   }
 }
