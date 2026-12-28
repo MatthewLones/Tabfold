@@ -248,7 +248,7 @@ class MainActivity : Widgets() {
                 val color = if (i == page) 0xff52b4ff.toInt() else WHITE
                 val item = col().apply {
                     gravity = Gravity.CENTER
-                    put(if (i == 0) label("tf",23,700,color,true).apply { typeface = brand }
+                    put(if (i == 0) label("es",23,700,color,true).apply { typeface = brand }
                         else icon(text,color),32,27)
                     put(label(text,11,500,color,true))
                     if (i == page) background = shape(0xff3d3d3d.toInt(),30)
@@ -317,7 +317,7 @@ class MainActivity : Widgets() {
             startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = if (i == 0) "text/csv" else "application/json"
-                putExtra(Intent.EXTRA_TITLE,"Tabfold-" + g.name + if(i == 0) ".csv" else ".json")
+                putExtra(Intent.EXTRA_TITLE,"edensplit-" + g.name + if(i == 0) ".csv" else ".json")
             },501)
         }
     }

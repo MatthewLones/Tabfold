@@ -76,19 +76,13 @@ fun MainActivity.icon(name: String, tint: Int): View = object : View(this) {
 }
 
 fun MainActivity.groups(body: LinearLayout) {
-    body.put(label("tabfold",38,700).apply {
+    body.put(label("edensplit",38,700).apply {
         typeface = brand
         letterSpacing = -.04f
     },top=32)
     if (books.isEmpty()) {
         body.put(button("Create a group",true) { groupForm() },top=30)
         body.put(button("Join a group") { joinGroup() },top=10)
-        body.put(label("Explore a sample",15,500,MUTED,true).apply {
-            tap {
-                val sample = Group.demo()
-                task({ update(sample) }) { open(sample) }
-            }
-        },h=54,top=12)
     }
     for (archived in listOf(false,true)) {
         val visible = books.filter { it.archived == archived }
@@ -151,7 +145,7 @@ fun MainActivity.groupForm(g: Group? = null) {
             body.put(label("You",17,600),top=20,left=16)
             body.put(me,top=8)
         }
-        body.put(label("People",17,600),top=20,left=16)
+        body.put(label(if (g == null) "Other people (optional)" else "People",17,600),top=20,left=16)
         if (g != null) {
             body.put(label(g.people.joinToString(),16,400,MUTED),top=10,left=16)
             body.put(label("New people won’t be added to past bills.",13,400,MUTED),top=8,left=16)

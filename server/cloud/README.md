@@ -1,4 +1,4 @@
-# Tabfold on Cloudflare Workers
+# edensplit on Cloudflare Workers
 
 This deployment serves the iPhone, Android and MCP clients from one HTTPS origin. A SQLite-backed Durable Object stores group metadata, ordered events and key digests. Each write checks the caller’s grant and updates SQLite in one synchronous transaction. Only a host with the setup code can create a group. A member key belongs to one group and one person. Agent keys have narrower permissions.
 
@@ -16,7 +16,7 @@ wrangler deploy --secrets-file .env.host
 
 Generate the secret once. Keep it in a password manager. The **host setup code** is the deployed HTTPS origin without a trailing slash followed by `#` and the secret value, excluding the variable name. Keep this code out of source control, tickets and chat. Use `wrangler deploy` for code-only updates. Rotate a leaked setup secret with `wrangler secret put TABFOLD_SETUP`. Existing device and agent grants remain usable until replaced or revoked separately.
 
-Visit `/health` for service status. An unauthenticated request to `/group` should return 401. In Tabfold, open **… → Share group**, paste the setup code, and choose **Share this group**. Issue individual invitations from **… → Invitations**. Friends paste their invitation in **Profile → Join a group**. See [agent setup](../../README.md#connect-an-mcp-agent) for MCP access.
+Visit `/health` for service status. An unauthenticated request to `/group` should return 401. In edensplit, open **… → Share group**, paste the setup code, and choose **Share this group**. Issue individual invitations from **… → Invitations**. Friends paste their invitation in **Profile → Join a group**. See [agent setup](../../README.md#connect-an-mcp-agent) for MCP access.
 
 ## Test
 

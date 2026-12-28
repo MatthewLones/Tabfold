@@ -74,7 +74,7 @@ class CameraProvider : ContentProvider() {
         val columns = listOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         val names = projection?.filter { it in columns } ?: columns
         return MatrixCursor(names.toTypedArray(), 1).apply {
-            addRow(names.map { if (it == OpenableColumns.SIZE) file.length() else "Tabfold.jpg" })
+            addRow(names.map { if (it == OpenableColumns.SIZE) file.length() else "edensplit.jpg" })
         }
     }
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null

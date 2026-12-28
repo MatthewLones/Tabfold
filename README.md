@@ -1,4 +1,4 @@
-# Tabfold
+# edensplit
 
 An ad-free iPhone and Android ledger for shared expenses. Split a bill in a few taps, keep every correction, and let a trusted assistant record expenses with your permission.
 
@@ -11,20 +11,20 @@ An ad-free iPhone and Android ledger for shared expenses. Split a bill in a few 
 
 ## Try it
 
-Open **[android](android)** in Android Studio to run the native Kotlin app on Android 9 or later. It starts empty. Tap **Explore a sample** to try Lisbon or **Join a group** to use your own invitation. Long-press the launcher icon for **Add expense**. See the [Android build and test guide](android/README.md).
+Open **[android](android)** in Android Studio to run the native Kotlin app on Android 9 or later. It starts empty. Choose **Join a group** to use your personal invitation. Long-press the launcher icon for **Add expense**. See the [Android build and test guide](android/README.md).
 
-Open **Tabfold.xcodeproj** in Xcode and run the **Tabfold** scheme on an iPhone simulator. The app targets iOS 18 and later. Choose your own signing team and bundle identifier to run on a device. Debug builds start with a fictional Lisbon group. Open its menu to archive or remove it. Release builds start empty.
+Open **Tabfold.xcodeproj** in Xcode and run the **Tabfold** scheme on an iPhone simulator. The app targets iOS 18 and later. Choose your own signing team and bundle identifier to run on a device. Fresh installs start empty. Only automated UI tests seed the sample groups. The internal project name and app identifiers remain unchanged so existing installations keep their data.
 
-- **Groups** opens first. Tap + to create a group, choose its emoji, and add friends. New groups default to CAD. Tap any group card to open its ledger. Use the group menu to edit the name or icon, add people to a local group, archive it, or open its full history.
+- **Groups** opens first. Tap + to create a group, choose its emoji, and add friends. New groups default to CAD. You can start alone and add people later. Tap any group card to open its ledger. Use the group menu to edit the name or icon, add people to a local group, archive it, or open its full history.
 - **Expenses** shows each day's bills and payments. My expenses is your share of bills less your share of income, regardless of who paid. Equal splits assign spare cents in roster order. Exact splits must match the bill total.
 - **Add expense** supports bills, income and transfers. Income reduces net spending and credits each participant's share against the person who received the funds. A transfer records money already sent between two members and leaves spending unchanged. When entering a foreign amount, also enter the amount actually charged in the group currency. Exports keep both values. Receipt photos stay in the group album on this phone.
-- **Balances** shows how much each person owes or is owed. Tap a person for their bills. Tap the summary or **View reimbursements** for your own suggested payments and everyone else's. **Mark as paid** records a payment after confirmation. The share actions send a plain-text suggestion or list, with no access keys. Use the group's **Invitations** menu to give another phone access. Tabfold never moves money.
-- **Photos** keeps a private album on this device for each group. Select pictures using the system picker. Tabfold saves smaller JPEG copies. Removing a copy leaves your camera roll intact. Photos stay out of sync and agent tools.
+- **Balances** shows how much each person owes or is owed. Tap a person for their bills. Tap the summary or **View reimbursements** for your own suggested payments and everyone else's. **Mark as paid** records a payment after confirmation. The share actions send a plain-text suggestion or list, with no access keys. Use the group's **Invitations** menu to give another phone access. edensplit never moves money.
+- **Photos** keeps a private album on this device for each group. Select pictures using the system picker. edensplit saves smaller JPEG copies. Removing a copy leaves your camera roll intact. Photos stay out of sync and agent tools.
 - **History** opens the selected group's original ledger. Entries are numbered in the order they were added. Search, filter, or reverse the list. Tap a record to see its original split, author, edit links and balances immediately after that event. Tap the group name to reopen its page.
 - **Profile** holds group invitations and agent connections. There is no settings screen.
 - **Shortcuts** offers “Add an expense” for a bill you paid. Enter a unique group name, a description and a decimal amount. Review the equal split before confirming.
 
-The bottom bar contains Groups, History and Profile. Only committed page changes trigger tab haptics. The app covers the group and any open sheets with a blue Tabfold screen when iOS makes its scene inactive. This protects the app switcher preview. It does not require a passcode to return to the app.
+The bottom bar contains Groups, History and Profile. Only committed page changes trigger tab haptics. The app covers the group and any open sheets with a blue edensplit screen when iOS makes its scene inactive. This protects the app switcher preview. It does not require a passcode to return to the app.
 
 Android uses a blue cover while paused and secure windows. The system may show a blank or icon-only recent-apps card and will block screenshots.
 
@@ -32,9 +32,9 @@ Local groups work without an account or a network. Personal data stays in the ap
 
 ## Private iPhone testing
 
-Tabfold uses ad hoc distribution for private iPhone testing. The public repository contains source code and screenshots with fictional data. Each tester needs a registered iPhone and a separately signed build.
+edensplit uses ad hoc distribution for private iPhone testing. The public repository contains source code and screenshots with fictional data. Each iPhone needs to be registered and included in the signed build. A setup code or personal invitation only connects an installed app to the ledger.
 
-1. Collect each tester’s device ID privately. [Register the iPhone with Apple](https://developer.apple.com/help/account/devices/register-a-single-device/) under the team signing Tabfold.
+1. Collect each tester’s device ID privately. [Register the iPhone with Apple](https://developer.apple.com/help/account/devices/register-a-single-device/) under the team signing edensplit.
 2. In Xcode, select the Tabfold scheme and a physical iOS destination, then choose **Product → Archive**. The scheme archives the Release configuration.
 3. In Organizer, select the archive and choose **Distribute App → Release Testing**. Check that the intended phones are included before exporting. For manual device selection, [create an ad hoc provisioning profile](https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile/).
 4. Send the exported `.ipa` privately to those testers. Follow [Apple’s installation instructions](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices) for registered devices. Keep device lists, signing files and signed builds out of GitHub.
@@ -67,7 +67,7 @@ python3 -m venv .venv
 
 1. Keep the terminal open. The private setup code changes each time the process starts. Existing group keys stay valid in the same database.
 2. Open your group, choose **… → Share group**, paste the **host setup code**, and choose **Share this group**. This sends all member names and entries to the host. Only share with everyone's permission.
-3. Open **… → Invitations** and tap **Invite** beside a friend. Send their private code directly. They paste it in **Profile → Join a group**. A replacement invitation invalidates their previous phone and agent keys.
+3. Open **… → Invitations**. For a new housemate, enter their name and tap **Add person**. Only the owner can do this. Past splits stay unchanged. Tap **Invite** beside their name and select **Create invitation**. Send their private code directly. They paste it in **Profile → Join a group**. A replacement invitation invalidates their previous phone and agent keys.
 4. The open group refreshes every eight seconds in the foreground. Pull down to refresh immediately. Shared ledgers need connectivity for writes. A cached copy remains readable offline.
 
 For the Android emulator, substitute `10.0.2.2` for `127.0.0.1` in the setup or invitation code. Keep the port and everything from `#` onward unchanged. The iPhone Simulator uses `127.0.0.1`. These addresses reach the same Mac from different simulators. To connect physical phones, run the service behind a trusted HTTPS endpoint reachable by all participants. Set a long random `TABFOLD_SETUP` secret and an absolute persistent `TABFOLD_DB` path, and set `TABFOLD_ORIGIN` to the exact public HTTPS origin without a trailing slash. Run `.venv/bin/python -m uvicorn service:app --app-dir server --host 127.0.0.1 --port 8741` behind the proxy. The setup code is the HTTPS origin followed by `#` and the secret. Keep that code with the host. Give friends only their individual invitations.
@@ -89,7 +89,7 @@ In an MCP client that supports a private bearer token, use the displayed server 
 ```json
 {
   "mcpServers": {
-    "tabfold": {
+    "edensplit": {
       "command": "/absolute/path/Tabfold/.venv/bin/python",
       "args": ["/absolute/path/Tabfold/server/bridge.py"]
     }

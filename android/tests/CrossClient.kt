@@ -9,11 +9,19 @@ fun main(args: Array<String>) {
     when (args.single()) {
         "create" -> {
             val group = Group(
-                name = "Camp ☀️", currency = "CAD", people = listOf("Ada", "Ben", "Céline"),
+                name = "Camp ☀️", currency = "CAD", people = listOf("Ada"),
                 me = "Ada", icon = "tent.fill"
             )
             val owner = link.create(group)
+            check(owner.read().people == listOf("Ada"))
+            check(owner.addPerson("Ben").people == listOf("Ada", "Ben"))
+            check(owner.addPerson("Ben").people == listOf("Ada", "Ben"))
             val invite = owner.grant("Ben", agent = false)
+            val member = Connection(link.address + "#" + invite)
+            check(runCatching { member.addPerson("Other") }.exceptionOrNull() is IOException)
+            val updated = owner.addPerson("Céline")
+            check(updated.people == listOf("Ada", "Ben", "Céline"))
+            check(member.read().people == updated.people)
             // Private pipe to the harness, never a command line argument.
             println(owner.token)
             println(invite)

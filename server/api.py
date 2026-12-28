@@ -8,12 +8,13 @@ import sqlite3
 from contextlib import contextmanager
 from time import time
 from typing import Literal
+from unicodedata import normalize
 from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-app = FastAPI(title="Tabfold", docs_url=None, redoc_url=None)
+app = FastAPI(title="edensplit", docs_url=None, redoc_url=None)
 DB = os.environ.get("TABFOLD_DB", "tabfold.sqlite")
 LIMIT = 9_999_999_999
 
@@ -44,7 +45,7 @@ class Group(Strict):
     id: str = Field(max_length=36)
     name: str = Field(min_length=1, max_length=60)
     currency: Literal["USD", "EUR", "GBP", "CAD", "NZD", "AUD", "INR"]
-    people: list[str] = Field(min_length=2, max_length=50)
+    people: list[str] = Field(min_length=1, max_length=50)
     me: str
     entries: list[Entry] = Field(default_factory=list, max_length=100000)
     archived: bool = False
@@ -56,6 +57,14 @@ class Grant(Strict):
     person: str
     agent: bool
     revoke: bool = False
+
+
+class Member(Strict):
+    person: str = Field(min_length=1, max_length=40)
+
+
+def member_name(value):
+    return normalize("NFC", value).upper().lower()
 
 
 def check(ok, message="Invalid entry.", status=400):
@@ -134,7 +143,7 @@ def create(group: Group, authorization: str = Header("")):
           "Invalid host setup code.", 401)
     people = set(group.people)
     check(valid_id(group.id) and group.people[0] == group.me and group.name.strip())
-    check(len(set(p.casefold() for p in people)) == len(group.people))
+    check(len(set(member_name(p) for p in people)) == len(group.people))
     check(all(0 < len(p) <= 40 and p.strip() == p for p in people))
     previous, replaced = {}, set()
     for e in group.entries:
@@ -150,6 +159,26 @@ def create(group: Group, authorization: str = Header("")):
 def read(authorization: str = Header("")):
     with transaction() as db:
         return authorize(db, authorization)[0]
+
+
+@app.post("/members")
+def add_member(request: Member, authorization: str = Header("")):
+    # Read and append under the same write lock as expenses. Existing shares
+    # and membership order are immutable, including when two requests race.
+    with transaction() as db:
+        group, agent = authorize(db, authorization)
+        people = group["people"]
+        check(not agent and group["me"] == people[0], "Permission denied.", 403)
+        person = request.person
+        check(person.strip() == person, "Check the member name.", 422)
+        if person in people[1:]:
+            return group
+        check(member_name(person) not in {member_name(p) for p in people},
+              "That name is already in use.", 409)
+        check(len(people) < 50, "A group can have up to 50 people.", 409)
+        people.append(person)
+        db.execute("UPDATE books SET body=? WHERE id=?", (json.dumps(group), group["id"]))
+        return group
 
 
 @app.post("/keys")

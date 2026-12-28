@@ -41,7 +41,10 @@ public class MainActivityTest {
         TestKeyStore.install();
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         root = controller.get().getWindow().getDecorView();
-        await("Explore a sample");
+        await("Create a group");
+        assertNotNull(find(root, "edensplit"));
+        assertNotNull(find(root, "es"));
+        assertNull(find(root, "Explore a sample"));
     }
 
     @After public void close() {
@@ -52,9 +55,30 @@ public class MainActivityTest {
         }
     }
 
-    @Test public void sampleHistoryOpensGroupAndSwipingDoesNotSelectTab() throws Exception {
-        tap(root, "Explore a sample");
-        await("Coffee & pastries");
+    private void createGroup(String people) throws Exception {
+        tap(root, "Create a group");
+        fill("Group name", "Lisbon");
+        fill("Your name", "Sam");
+        if (!people.isEmpty()) fill("Names separated by commas", people);
+        tap(sheet(), "Create group");
+        await("Add expense");
+    }
+
+    @Test public void singleOwnerCanRecordBillsWithoutSelectingATransfer() throws Exception {
+        createGroup("");
+        tap(root, "Add expense");
+        assertNull(find(sheet(), "Transfer"));
+        save("Expense", "Rent", "24.50");
+        Group g = reload();
+        assertEquals(java.util.List.of("Sam"), g.getPeople());
+        assertEquals(Map.of("Sam", 2450L), g.getEntries().get(0).getShares());
+        assertEquals(0L, g.getMine());
+    }
+
+    @Test public void historyOpensGroupAndSwipingDoesNotSelectTab() throws Exception {
+        createGroup("Alex, Mia, Theo");
+        tap(root, "Add expense");
+        save("Expense", "Apartment", "240.00");
         tap(root, "Back");
         View history = button(root, "History");
         ShadowView shadow = Shadow.extract(history);
@@ -79,18 +103,17 @@ public class MainActivityTest {
     }
 
     @Test public void pauseShieldsBothActivityAndOpenSheet() throws Exception {
-        tap(root, "Explore a sample");
-        await("Add expense");
+        createGroup("Alex");
         tap(root, "Add expense");
         View form = sheet();
         int flags = controller.get().getWindow().getAttributes().flags;
         assertTrue((flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
         controller.pause();
-        assertNotNull(find(root, "Tabfold"));
-        assertNotNull(find(form, "Tabfold"));
+        assertNotNull(find(root, "edensplit"));
+        assertNotNull(find(form, "edensplit"));
         controller.resume();
-        assertNull(find(root, "Tabfold"));
-        assertNull(find(form, "Tabfold"));
+        assertNull(find(root, "edensplit"));
+        assertNull(find(form, "edensplit"));
         assertNotNull(find(form, "Split"));
         tap(form, "Close");
     }

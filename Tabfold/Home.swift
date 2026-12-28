@@ -67,7 +67,7 @@ struct Groups: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 8) {
-        Text("tabfold").font(.custom("Montserrat-Bold", size: 38, relativeTo: .largeTitle))
+        Text("edensplit").font(.custom("Montserrat-Bold", size: 38, relativeTo: .largeTitle))
           .tracking(-1.0)
           .accessibilityAddTraits(.isHeader)
           .padding(.top, 52).padding(.bottom, 1)
@@ -157,6 +157,11 @@ struct GroupPage: View {
 
               total("Total expenses", g.total)
             }.padding(.horizontal, -20).padding(.vertical, 6)
+            if g.people.count == 1 && !g.archived && !finding {
+              Action("Add person", "person.badge.plus", light: false) {
+                if g.server == nil { edit = true } else { share = true }
+              }.padding(.top, 16)
+            }
             Timeline(g: g, search: search)
           }.padding(.horizontal, 20)
         }.refreshable { await store.refresh() }.scrollDismissesKeyboard(.interactively)

@@ -12,7 +12,7 @@ android {
         applicationId = "app.tabfold"
         minSdk = 28
         targetSdk = 36
-        versionCode = 5
+        versionCode = 7
         versionName = "1.0"
     }
 }

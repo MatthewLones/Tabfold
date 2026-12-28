@@ -115,7 +115,7 @@ open class Widgets : Activity() {
         w.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val shield = FrameLayout(this).apply {
             setBackgroundColor(0xff0082ff.toInt())
-            contentDescription = "Tabfold"
+            contentDescription = "edensplit"
             isClickable = true
             addView(ImageView(context).apply {
                 setImageBitmap(logo)

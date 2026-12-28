@@ -2,6 +2,7 @@ import os
 import secrets
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -85,3 +86,48 @@ class LedgerTest(unittest.TestCase):
         key = self.client.post("/groups", headers=self.host, json=other).json()["token"]
         self.send(self.owner)
         self.assertEqual(self.client.get("/group", headers=auth(key)).json()["entries"], [])
+
+    def test_start_alone_and_expand(self):
+        group = self.group | {"id": str(uuid4()), "people": ["A"]}
+        owner = auth(self.client.post("/groups", headers=self.host, json=group).json()["token"])
+        bill = self.send(owner, shares={"A": 101})["entries"][0]
+        initial = self.client.post("/members", headers=owner, json={"person": "B"}).json()
+        self.assertEqual(initial["people"], ["A", "B"])
+        self.assertEqual(initial["me"], "A")
+        self.assertEqual(initial["entries"], [bill])
+        key = self.client.post("/keys", headers=owner, json=dict(person="B", agent=False))
+        member = auth(key.json()["token"])
+        self.assertEqual(self.client.post("/members", headers=owner, json={"person": "B"}).json(), initial)
+        self.assertEqual(self.client.get("/group", headers=member).json(), initial | {"me": "B"})
+        self.assertEqual(self.send(member, id=str(uuid4()))["entries"][0], bill)
+
+    def test_add_member_permissions_and_validation(self):
+        def add(key, name):
+            return self.client.post("/members", headers=key, json={"person": name}).status_code
+        self.assertEqual(add({}, "C"), 401)
+        member = self.grant("B", False)
+        other = self.client.post("/keys", headers=member, json={"person": "B", "agent": True})
+        for key in [member, self.grant("A", True), auth(other.json()["token"])]:
+            self.assertEqual(add(key, "C"), 403)
+            self.assertEqual(add(key, "B"), 403)
+        self.assertEqual(add(self.owner, "Céline"), 200)
+        for name in ["A", "a", "b", "Ce\u0301LINE"]:
+            self.assertEqual(add(self.owner, name), 409)
+        for name in ["", " ", "Jo ", "x" * 41, 10, None]:
+            self.assertEqual(add(self.owner, name), 422)
+        self.assertEqual(self.client.get("/group", headers=self.owner).json()["people"], ["A", "B", "Céline"])
+        full = self.group | {"id": str(uuid4()), "people": ["A"] + [str(i) for i in range(49)]}
+        owner = auth(self.client.post("/groups", headers=self.host, json=full).json()["token"])
+        self.assertEqual(add(owner, "48"), 200)
+        self.assertEqual(add(owner, "49"), 409)
+
+    def test_simultaneous_members_and_expense(self):
+        with ThreadPoolExecutor(4) as pool:
+            additions = [pool.submit(self.client.post, "/members", headers=self.owner,
+                                     json={"person": name}) for name in ["C", "D", "C"]]
+            bill = self.send(self.owner)["entries"][0]
+            self.assertEqual([task.result().status_code for task in additions], [200, 200, 200])
+        saved = self.client.get("/group", headers=self.owner).json()
+        self.assertEqual(saved["people"][:2], ["A", "B"])
+        self.assertCountEqual(saved["people"][2:], ["C", "D"])
+        self.assertEqual(saved["entries"], [bill])

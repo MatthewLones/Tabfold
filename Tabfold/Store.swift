@@ -108,8 +108,8 @@ final class Store {
         selected = UserDefaults.standard.string(forKey: "selected") ?? ""
       } else {
         #if DEBUG
-          groups = [.demo]
           if testing {
+            groups = [.demo]
             if ProcessInfo.processInfo.arguments.contains("-debtDemo") {
               groups[0].me = "Mia"
             }
@@ -145,7 +145,10 @@ final class Store {
   func update(_ group: Group) throws {
     var next = groups
     if let index = next.firstIndex(where: { $0.id == group.id }) {
-      guard group.entries.starts(with: next[index].entries) else {
+      let old = next[index]
+      guard group.entries.starts(with: old.entries), group.people.starts(with: old.people),
+        group.me == old.me, group.currency == old.currency
+      else {
         throw Problem("Saved history has changed. Reopen this group before continuing.")
       }
       next[index] = group
@@ -159,7 +162,8 @@ final class Store {
     guard expected == nil || expected == g.id else { throw Problem("Group mismatch.") }
     if let prior = groups.first(where: { $0.id == g.id }) {
       guard prior.server == link.address || (prior.server == nil && expected == g.id),
-        prior.me == g.me, g.entries.starts(with: prior.entries)
+        prior.me == g.me, g.entries.starts(with: prior.entries),
+        g.currency == prior.currency, g.people.starts(with: prior.people)
       else { throw Problem("This group already has a different account.") }
     }
     g.server = link.address
@@ -185,9 +189,29 @@ final class Store {
       else { return }
       fresh.server = server
       fresh.archived = old.archived
-      if fresh.entries != old.entries { try update(fresh) }
+      if fresh.entries != old.entries || fresh.people != old.people { try update(fresh) }
       warning = nil
     } catch { if !Task.isCancelled { warning = "Offline · Showing saved history" } }
+  }
+  func addPerson(_ name: String, to group: Group) async throws {
+    guard !busy, let prior = groups.first(where: { $0.id == group.id }),
+      let server = prior.server, !prior.archived, prior.people.first == prior.me
+    else { throw Problem("Only the group owner can add people.") }
+    let person = name.trimmed
+    guard !person.isEmpty, person.unicodeScalars.count <= 40, prior.people.count < 50,
+      !prior.people.contains(where: { $0.caseInsensitiveCompare(person) == .orderedSame })
+    else { throw Problem("Use a distinct name of up to 40 characters.") }
+    busy = true
+    defer { busy = false }
+    let body = try JSONEncoder().encode(["person": person])
+    var fresh: Group = try await Connection(prior).send("members", body)
+    guard fresh.id == prior.id, fresh.me == prior.me, fresh.people.contains(person)
+    else { throw Problem("Check the group and try again.") }
+    fresh.server = server
+    fresh.archived = prior.archived
+    try update(fresh)
+    warning = nil
+    pulse += 1
   }
   func post(_ e: Entry, to group: Group) async throws {
     guard !busy, var g = groups.first(where: { $0.id == group.id }), !g.archived else {
@@ -221,7 +245,7 @@ extension Group {
     let members = Set(people)
     let invalid = Problem("This ledger contains invalid data.")
     guard UUID(uuidString: id) != nil, members.count == people.count,
-      (2...50).contains(people.count),
+      (1...50).contains(people.count),
       members.contains(me), Self.locales[currency] != nil, entries.count <= 100000
     else { throw invalid }
     var ids = Set<String>()

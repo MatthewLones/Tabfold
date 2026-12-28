@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateGroup, appendEntry, netBalances } from "./ledger.mjs";
+import { validateGroup, appendEntry, netBalances, addMember } from "./ledger.mjs";
 
 const id = n => "0BE37043-162B-4630-93EC-" + String(n).padStart(12, "0");
 const book = { id: id(1), name: "Camp ☀️", currency: "CAD", people: ["Ada", "Ben"], me: "Ada" };
@@ -34,9 +34,39 @@ test("group creation requires owner, distinct members and no credentials", () =>
     { people: ["Ada", "Ben "] }, { people: ["Ada", "Céline", "Ce\u0301line"] },
   ]) reject(400, () => validateGroup({ ...book, ...patch }));
   for (const patch of [
-    { server: "private" }, { currency: "XXX" }, { entries: null }, { people: ["Ada"] },
+    { server: "private" }, { currency: "XXX" }, { entries: null }, { people: [] },
     { archived: 0 }, { sample: null }, { icon: "🌻".repeat(41) },
   ]) reject(422, () => validateGroup({ ...book, ...patch }));
+});
+
+test("an owner can start alone, add members and retry without altering previous splits", () => {
+  const solo = validateGroup({ ...book, people: ["Ada"] });
+  solo.entries.push(appendEntry(solo, { ...bill, shares: { Ada: 101 } }, false));
+  const before = structuredClone(solo);
+  const people = addMember(solo, { person: "Ben" }, false);
+  assert.deepEqual(solo, before);
+  assert.deepEqual(people, ["Ada", "Ben"]);
+  const group = { ...solo, people };
+  assert.equal(addMember(group, { person: "Ben" }, false), people);
+  assert.deepEqual(netBalances(group), { Ada: 0, Ben: 0 });
+  assert.deepEqual(validateGroup(group).entries, before.entries);
+  assert.deepEqual(addMember(group, { person: "Jo" }, false), ["Ada", "Ben", "Jo"]);
+});
+
+test("only owner phones can append unique names up to capacity", () => {
+  const group = validateGroup(book);
+  const add = person => addMember(group, { person }, false);
+  reject(403, () => addMember(group, { person: "Jo" }, true));
+  reject(403, () => addMember({ ...group, me: "Ben" }, { person: "Jo" }, false));
+  reject(403, () => addMember({ ...group, me: "Ben" }, { person: "Ben" }, false));
+  for (const name of ["Ada", "ada", "BEN"]) reject(409, () => add(name));
+  for (const name of [null, "", " ", 4, "Jo ", "J".repeat(41)]) reject(422, () => add(name));
+  reject(422, () => addMember(group, { person: "Joe", agent: false }, false));
+  group.people = add("Céline");
+  reject(409, () => add("Ce\u0301LINE"));
+  while (group.people.length < 50) group.people = add("Member " + group.people.length);
+  assert.equal(add("Member 49"), group.people);
+  reject(409, () => add("One more"));
 });
 
 test("entry validation rejects malformed requests, shares and cross-member claims", () => {

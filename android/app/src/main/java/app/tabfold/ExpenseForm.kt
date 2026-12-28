@@ -21,11 +21,11 @@ private fun Long?.decimal() = this?.let { BigDecimal.valueOf(it,2).toPlainString
 private fun EditText.amount() = parseCents(text.toString()) ?: 0L
 
 fun MainActivity.expenseForm(g: Group, prior: Entry? = null) {
-    val modes = if (prior == null) listOf("Expense","Income","Transfer") else listOf("Expense","Income")
+    val modes = if (prior == null && g.people.size > 1) listOf("Expense","Income","Transfer") else listOf("Expense","Income")
     val entryID = UUID.randomUUID().toString()
     var index = if (prior?.kind == "Income") 1 else 0
     var payer = prior?.payer ?: g.me
-    var recipient = g.people.first { it != payer }
+    var recipient = g.people.firstOrNull { it != payer }
     var currency = prior?.originalCurrency ?: g.currency
     var badge = prior?.icon
     var receipt: File? = null
@@ -62,7 +62,7 @@ fun MainActivity.expenseForm(g: Group, prior: Entry? = null) {
             val parts = shares()
             if (!exact) labels.forEach { (p,view) -> view.text = g.money(parts[p] ?: 0L) }
             val valid = total() > 0 && price.amount() > 0 && title.text.trim().length <= 100 &&
-                if (index == 2) payer != recipient
+                if (index == 2) recipient != null && payer != recipient
                 else title.text.isNotBlank() && parts.values.all { it >= 0L } && parts.values.sum() == total()
             save.isEnabled = valid
             save.alpha = if (valid) 1f else .48f
@@ -199,7 +199,7 @@ fun MainActivity.expenseForm(g: Group, prior: Entry? = null) {
                 tap {
                     choose(payerTitle.text.toString(),g.people) {
                         payer = g.people[it]
-                        if (recipient == payer) recipient = g.people.first { it != payer }
+                        if (recipient == payer) recipient = g.people.firstOrNull { it != payer }
                         showMode()
                     }
                 }

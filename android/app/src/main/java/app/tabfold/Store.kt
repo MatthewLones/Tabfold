@@ -37,7 +37,7 @@ class Store(context: Context) {
             return snapshot.find { it.id == id } ?: snapshot.find { !it.archived } ?: snapshot.firstOrNull()
         }
 
-    /** True only for a fresh install, so removing the debug sample survives relaunch. */
+    /** True only when the ledger file does not yet exist. */
     fun load(): Boolean {
         if (loaded) return false
         try {
@@ -164,7 +164,7 @@ class Store(context: Context) {
 
     private fun checked(old: Group, fresh: Group): Group {
         require(old.id == fresh.id && old.me == fresh.me && old.currency == fresh.currency &&
-            old.people == fresh.people) { "Unexpected group or account." }
+            fresh.people.take(old.people.size) == old.people) { "Unexpected group or account." }
         require(fresh.entries.size >= old.entries.size &&
             fresh.entries.subList(0, old.entries.size) == old.entries) {
             "The host returned conflicting history. Your saved ledger is unchanged."
@@ -201,6 +201,19 @@ class Store(context: Context) {
         if (old.server == null) return old
         val fresh = checked(old, link(old).read())
         return if (fresh == old) old else save(fresh)
+    }
+
+    fun addPerson(group: Group, person: String): Group {
+        val old = latest(group)
+        require(!old.archived && old.me == old.people.first()) { "Only the owner can add people." }
+        require(old.people.size < 50) { "A group can include up to 50 people." }
+        require(person.isNotBlank() && person == person.trim() && person.codePointCount(0, person.length) <= 40) {
+            "Enter a name of up to 40 characters."
+        }
+        require(old.people.none { it.equals(person, ignoreCase = true) }) { "That name is already in the group." }
+        val fresh = checked(old, link(old).addPerson(person))
+        require(person in fresh.people) { "The server didn’t confirm the new member. Refresh this group." }
+        return save(fresh)
     }
 
     fun post(entry: Entry, group: Group): Group {

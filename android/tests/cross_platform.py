@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the real Swift and Kotlin clients against one temporary Tabfold server.
+"""Check the real Swift and Kotlin clients against one temporary edensplit server.
 
 From the repo root on macOS with server/requirements.txt, Xcode, a JDK and Kotlin:
     JSON_JAR=/path/to/org-json.jar python3 android/tests/cross_platform.py

@@ -1,10 +1,10 @@
 import { DurableObject } from "cloudflare:workers";
-import { validateGroup, appendEntry } from "./ledger.mjs";
+import { validateGroup, appendEntry, addMember } from "./ledger.mjs";
 import { mcp } from "./mcp.mjs";
 
 const routes = new Map([
   ["/group", "GET"], ["/groups", "POST"], ["/entries", "POST"],
-  ["/keys", "POST"], ["/mcp", "POST"], ["/health", "GET"],
+  ["/keys", "POST"], ["/members", "POST"], ["/mcp", "POST"], ["/health", "GET"],
 ]);
 const encoder = new TextEncoder();
 const hash = value => crypto.subtle.digest("SHA-256", encoder.encode(value));
@@ -131,6 +131,13 @@ export class Ledger extends DurableObject {
       return this.issue(group.id, input.person, input.agent, input.revoke, key);
     }
     if (path === "/mcp") check(agent, 403);
+    if (path === "/members") {
+      const roster = addMember(group, input, agent);
+      if (roster !== group.people) {
+        group.people = roster;
+        this.sql.exec("UPDATE books SET metadata=? WHERE id=?", JSON.stringify(group), group.id);
+      }
+    }
     group.entries = [];
     for (const row of this.sql.exec("SELECT data FROM events WHERE book=? ORDER BY seq", group.id))
       group.entries.push(JSON.parse(row.data));
@@ -142,7 +149,7 @@ export class Ledger extends DurableObject {
       }
       return group;
     };
-    if (path === "/group") return group;
+    if (path === "/group" || path === "/members") return group;
     if (path === "/entries") return append(input);
     if (path === "/mcp") return mcp(input, group, append);
     return null;

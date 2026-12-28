@@ -17,7 +17,7 @@ if public := os.environ.get("TABFOLD_ORIGIN"):
     hosts.append(url.netloc)
     origins.append(public)
 
-mcp = FastMCP("Tabfold", stateless_http=True, json_response=True,
+mcp = FastMCP("edensplit", stateless_http=True, json_response=True,
               transport_security=TransportSecuritySettings(
                   enable_dns_rebinding_protection=True, allowed_hosts=hosts, allowed_origins=origins))
 
@@ -42,7 +42,7 @@ def call(path, data=None):
     response = httpx.request("POST" if data else "GET", host.rstrip("/") + "/" + path,
                              headers={"Authorization": "Bearer " + token}, json=data, timeout=12)
     if not response.is_success:
-        raise ValueError(f"Tabfold refused the request ({response.status_code}). Check the key, data or request ID.")
+        raise ValueError(f"edensplit refused the request ({response.status_code}). Check the key, data or request ID.")
     return response.json()
 
 

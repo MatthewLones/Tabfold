@@ -4,7 +4,7 @@ import Foundation
 struct AddBill: AppIntent {
   static let title: LocalizedStringResource = "Add an expense"
   static var description = IntentDescription(
-    "Split a bill you paid equally with everyone in a Tabfold group.")
+    "Split a bill you paid equally with everyone in an edensplit group.")
   static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
 
   @Parameter(title: "Group name") var groupName: String

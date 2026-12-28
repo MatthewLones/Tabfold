@@ -31,6 +31,9 @@ class Connection(code: String) {
         return Connection("$address#$key")
     }
 
+    fun addPerson(person: String): Group =
+        Group.from(request("members", JSONObject().put("person", person)))
+
     fun append(entry: Entry): Group = Group.from(request("entries", entry.json()))
 
     fun grant(person: String, agent: Boolean, revoke: Boolean = false): String {
@@ -67,8 +70,11 @@ class Connection(code: String) {
                 val message = when (status) {
                     401 -> if (path == "groups") "Invalid host setup code." else "Invalid or revoked key."
                     403 -> "Permission denied."
-                    409 -> if (path == "groups") "Already shared on this host."
-                           else "The ledger has changed. Refresh and check the entry."
+                    409 -> when (path) {
+                        "groups" -> "Already shared on this host."
+                        "members" -> "Check the name and refresh the group."
+                        else -> "The ledger has changed. Refresh and check the entry."
+                    }
                     400, 422 -> "Check the group and entry details."
                     else -> "The server could not complete the request (HTTP $status)."
                 }

@@ -191,10 +191,10 @@ data class Group(
         require(name.isNotBlank() && name.codePointCount(0, name.length) <= 60) { "Check the group name." }
         require(icon == null || icon.codePointCount(0, icon.length) <= 40)
         val members = people.toSet()
-        require(people.size in 2..50 && me in members &&
+        require(people.size in 1..50 && me in members &&
             people.map { it.lowercase() }.toSet().size == people.size &&
             people.all { it.trim() == it && it.codePointCount(0, it.length) in 1..40 }
-        ) { "Use 2–50 distinct names, each up to 40 characters." }
+        ) { "Enter your name and up to 49 others. Use distinct names of up to 40 characters." }
         require(entries.size <= 100_000) { "Too many entries." }
         val ids = hashSetOf<String>()
         val bills = hashSetOf<String>()
@@ -271,27 +271,13 @@ data class Group(
         fun from(obj: JSONObject): Group = with(obj) {
             val names = getJSONArray("people")
             val ledger = if (has("entries")) getJSONArray("entries") else JSONArray()
-            require(names.length() in 2..50 && ledger.length() <= 100_000)
+            require(names.length() in 1..50 && ledger.length() <= 100_000)
             Group(
                 id = string("id"), name = string("name"), currency = string("currency"),
                 people = List(names.length()) { requireNotNull(names.get(it) as? String) },
                 me = string("me"), entries = List(ledger.length()) { Entry.from(ledger.getJSONObject(it)) },
                 archived = flag("archived"), sample = flag("sample"), icon = optional("icon")
             ).also { it.validate() }
-        }
-
-        fun demo(): Group {
-            val names = listOf("Sam", "Alex", "Mia", "Theo")
-            val now = System.currentTimeMillis() / 1000.0
-            val entries = listOf(
-                Triple("Apartment", 24000L, 0), Triple("Airport taxi", 3800L, 2),
-                Triple("Groceries", 6640L, 1), Triple("Dinner by the river", 11200L, 3),
-                Triple("Coffee & pastries", 2880L, 0)
-            ).mapIndexed { index, (title, amount, payer) ->
-                Entry(title = title, amount = amount, payer = names[payer],
-                    shares = Entry.divide(amount, names), date = now - (4 - index) * 82000)
-            }
-            return Group(name = "Lisbon", people = names, me = names.first(), entries = entries, sample = true)
         }
     }
 }

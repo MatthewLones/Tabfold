@@ -35,7 +35,7 @@ private struct ExportHistory: ViewModifier {
   var filename: String {
     let name =
       group?.name.components(separatedBy: CharacterSet(charactersIn: "/:\n")).joined(separator: "-")
-      ?? "Tabfold"
+      ?? "edensplit"
     return name + " - History"
   }
   func body(content: Content) -> some View {

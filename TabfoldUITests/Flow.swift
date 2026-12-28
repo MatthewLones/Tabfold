@@ -157,6 +157,54 @@ final class Flow: XCTestCase {
     capture("Picker")
   }
 
+  func testSharedInvitations() throws {
+    continueAfterFailure = false
+    guard let code = ProcessInfo.processInfo.environment["TABFOLD_TEST_INVITE"],
+      code.hasPrefix("http://127.0.0.1:")
+    else { throw XCTSkip("Needs a local test server with a single-person owner invitation.") }
+    let app = XCUIApplication()
+    app.launchArguments = ["-uiTesting"]
+    app.launchEnvironment["TABFOLD_TEST_INVITE"] = code
+    app.launch()
+    XCTAssertTrue(app.buttons["Add person"].waitForExistence(timeout: 18))
+    app.buttons["Add person"].tap()
+    let name = app.textFields["newMember"]
+    XCTAssertTrue(name.waitForExistence(timeout: 6))
+    name.tap()
+    name.typeText("Jamie")
+    app.buttons["Add person"].firstMatch.tap()
+    let invite = app.buttons["invite.Jamie"]
+    XCTAssertTrue(invite.waitForExistence(timeout: 8))
+    invite.tap()
+    XCTAssertTrue(app.alerts.buttons["Create invitation"].waitForExistence(timeout: 6))
+    app.alerts.buttons["Create invitation"].tap()
+    XCTAssertTrue(app.staticTexts["Invitation ready for Jamie"].waitForExistence(timeout: 8))
+  }
+
+  func testSoloGroup() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-uiTesting"]
+    app.launch()
+    XCTAssertTrue(app.buttons["New group"].waitForExistence(timeout: 15))
+    app.buttons["New group"].tap()
+    let title = app.textFields["Group name"]
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    title.tap()
+    title.typeText("House")
+    let me = app.textFields["Your name"]
+    me.tap()
+    me.typeText("Matt")
+    let create = app.buttons["Create group"]
+    if !create.isHittable { app.swipeUp() }
+    create.tap()
+    XCTAssertTrue(app.staticTexts["groupTitle"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Add person"].exists)
+    app.buttons["addExpense"].tap()
+    XCTAssertTrue(app.buttons["Expense"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["Transfer"].exists)
+  }
+
   func testNewGroup() {
     continueAfterFailure = false
     let app = XCUIApplication()

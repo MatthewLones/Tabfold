@@ -40,19 +40,46 @@ struct Connections: View {
   @State var issued = ""
   @State var waiting = false
   @State var confirm: String?
+  @State private var personName = ""
+  private var roster: [String] {
+    store.groups.first(where: { $0.id == group.id })?.people ?? group.people
+  }
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 15) {
         SheetTop(agentOnly ? "Agent access" : group.server == nil ? "Share group" : "Invitations")
         Text(group.name).font(.headline)
         if group.server != nil && !agentOnly {
-          ForEach(group.people, id: \.self) { person in
+          if group.me == roster.first && roster.count < 50 {
+            TextField("Name", text: $personName).field()
+              .textInputAutocapitalization(.words)
+              .accessibilityIdentifier("newMember")
+            Action("Add person", "person.badge.plus") {
+              let name = personName.trimmed
+              waiting = true
+              message = ""
+              issued = ""
+              Task {
+                defer { waiting = false }
+                do {
+                  try await store.addPerson(name, to: group)
+                  personName = ""
+                } catch { message = error.localizedDescription }
+              }
+            }.disabled(personName.trimmed.isEmpty)
+            Text(
+              "Adding a person leaves past splits unchanged. Tap Invite to send their private code."
+            )
+            .font(.footnote).foregroundStyle(.secondary)
+          }
+          ForEach(roster, id: \.self) { person in
             HStack {
               Text(person + (person == group.me ? " (you)" : ""))
               Spacer()
 
-              if group.server != nil && group.me == group.people.first && person != group.me {
+              if group.me == roster.first && person != group.me {
                 Button("Invite") { confirm = person }.foregroundStyle(Style.blue)
+                  .accessibilityIdentifier("invite." + person)
               }
             }.frame(minHeight: 33)
           }
@@ -60,7 +87,7 @@ struct Connections: View {
         if group.server == nil {
           Detail(
             "link", "Set up sharing",
-            "Enter a code from a trusted Tabfold host. Group names and bill history will sync to that host. Photos stay on your phone."
+            "Enter a code from a trusted edensplit host. Group names and bill history will sync to that host. Photos stay on your phone."
           )
           SecureField("Host setup code", text: $code).field().textContentType(.oneTimeCode)
           Action("Share this group", "link") {
@@ -108,14 +135,16 @@ struct Connections: View {
         }
       }.panel().disabled(waiting)
     }.alert(
-      "Replace invitation?",
+      "Create invitation?",
       isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }),
       presenting: confirm
     ) { person in
       Button("Create invitation") { issue(person, agent: false) }
       Button("Cancel", role: .cancel) {}
     } message: { person in
-      Text("A new code for \(person) disconnects their previous phone and agent.")
+      Text(
+        "This gives \(person) access to the full group history and replaces any previous phone and agent keys for them."
+      )
     }
   }
   func issue(_ person: String, agent: Bool, revoke: Bool = false) {

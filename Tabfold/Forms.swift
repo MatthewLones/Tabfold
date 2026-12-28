@@ -48,7 +48,9 @@ struct NewGroup: View {
         TextField("Your name", text: $me).field()
         TextField("Friends, separated by commas", text: $others, axis: .vertical).field()
           .accessibilityIdentifier("friends")
-        Text("Use a different name for each person. You can choose who shares each bill.").font(
+        Text(
+          "You can start on your own and add friends later. Use a different name for each person."
+        ).font(
           .footnote
         ).foregroundStyle(.secondary)
         HStack {
@@ -60,10 +62,10 @@ struct NewGroup: View {
         }.field()
         if !error.isEmpty { Text(error).foregroundStyle(.orange) }
         Action("Create group", "person.2.fill") {
-          guard people.count >= 2, people.count <= 50, people.allSatisfy({ $0.count <= 40 }),
+          guard !me.trimmed.isEmpty, people.count <= 50, people.allSatisfy({ $0.count <= 40 }),
             Set(people.map { $0.lowercased() }).count == people.count
           else {
-            error = "Use 2–50 distinct names, each up to 40 characters."
+            error = "Use 1–50 distinct names, each up to 40 characters."
             return
           }
           let g = Group(
@@ -74,7 +76,7 @@ struct NewGroup: View {
             dismiss()
           } catch { self.error = error.localizedDescription }
         }.disabled(
-          name.trimmed.isEmpty || name.trimmed.count > 60 || me.trimmed.isEmpty || people.count < 2)
+          name.trimmed.isEmpty || name.trimmed.count > 60 || me.trimmed.isEmpty)
       }.panel()
     }.scrollDismissesKeyboard(.interactively)
   }

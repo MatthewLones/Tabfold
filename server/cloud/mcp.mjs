@@ -1,4 +1,4 @@
-// JSON-RPC implementation of the three Tabfold tools in server/bridge.py.
+// JSON-RPC implementation of the three edensplit tools in server/bridge.py.
 // The Worker authenticates every request, including initialization.
 import { netBalances } from "./ledger.mjs";
 
@@ -105,7 +105,7 @@ export function mcp(message, group, append) {
     return result({
       protocolVersion: versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0],
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "Tabfold", version: "1.0.0" },
+      serverInfo: { name: "edensplit", version: "1.0.0" },
     });
   }
   if (method === "ping") return result({});
@@ -122,6 +122,6 @@ export function mcp(message, group, append) {
     if (!data) return failed("Check the tool arguments, group currency, member names and timestamp.");
     return result({ isError: false, structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] });
   } catch {
-    return failed("Tabfold could not complete this request. Check the ledger and request ID before retrying.");
+    return failed("edensplit could not complete this request. Check the ledger and request ID before retrying.");
   }
 }

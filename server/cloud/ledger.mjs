@@ -93,11 +93,14 @@ export function netBalances(group) {
   return net;
 }
 
+// Swift treats canonically equivalent strings as identical dictionary keys.
+const memberName = name => name.normalize("NFC").toUpperCase().toLowerCase();
+
 export function validateGroup(input) {
   record(input, groupFields);
   const { id, name, currency, people, me, entries = [], archived = false, sample = false, icon = null } = input;
   check(text(id, 36) && text(name, 60, 1) && currencies.has(currency) && text(me, 40), 422);
-  check(Array.isArray(people) && people.length >= 2 && people.length <= 50, 422);
+  check(Array.isArray(people) && people.length >= 1 && people.length <= 50, 422);
   check(Array.isArray(entries) && entries.length <= maxEntries, 422);
   check(typeof archived === "boolean" && typeof sample === "boolean", 422);
   check(icon === null || text(icon, 40), 422);
@@ -105,8 +108,7 @@ export function validateGroup(input) {
   const names = new Set();
   for (const person of people) {
     check(text(person, 40, 1) && person.trim() === person);
-    // Swift treats canonically equivalent strings as identical dictionary keys.
-    names.add(person.normalize("NFC").toUpperCase().toLowerCase());
+    names.add(memberName(person));
   }
   check(names.size === people.length);
   const roster = new Set(people);
@@ -119,6 +121,21 @@ export function validateGroup(input) {
     if (entry.replaces !== null) replaced.add(entry.replaces);
   }
   return { id, name, currency, people: [...people], me, entries: [...previous.values()], archived, sample, icon };
+}
+
+// Only the roster can change. An exact retry is a no-op and never rotates
+// invitations, even when the previous request filled the last available seat.
+export function addMember(group, input, agent) {
+  const { people, me } = group;
+  check(agent === false && me === people[0], 403, "Permission denied.");
+  record(input, new Set(["person"]));
+  const { person } = input;
+  check(text(person, 40, 1) && person.trim() === person, 422, "Check the member name.");
+  if (people.slice(1).includes(person)) return people;
+  const key = memberName(person);
+  check(!people.some(name => memberName(name) === key), 409, "That name is already in use.");
+  check(people.length < 50, 409, "A group can have up to 50 people.");
+  return [...people, person];
 }
 
 function isRetry(entry, saved) {

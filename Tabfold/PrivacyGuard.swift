@@ -34,7 +34,7 @@ struct PrivacyGuard: UIViewRepresentable {
         shield.backgroundColor = UIColor(red: 0, green: 0.51, blue: 1, alpha: 1)
         shield.isOpaque = true
         shield.isAccessibilityElement = true
-        shield.accessibilityLabel = "Tabfold"
+        shield.accessibilityLabel = "edensplit"
         shield.accessibilityIdentifier = "privacyShield"
         shield.accessibilityViewIsModal = true
         if shield.subviews.isEmpty {

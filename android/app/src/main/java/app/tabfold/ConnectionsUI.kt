@@ -77,7 +77,7 @@ fun MainActivity.shareGroup(g: Group) {
     sheet("Share group") { body, dialog ->
         body.put(label(g.name, 18, 600), top = 15)
         body.put(label("Set up sharing", 16, 600), top = 15)
-        body.put(label("Enter a code from a trusted Tabfold host. Group names and bill history will sync to that host. Photos stay on your phone.",
+        body.put(label("Enter a code from a trusted edensplit host. Group names and bill history will sync to that host. Photos stay on your phone.",
             15, 400, MUTED), top = 6)
         val field = codeField("Host setup code")
         body.put(field, top = 15)
@@ -95,7 +95,7 @@ fun MainActivity.shareGroup(g: Group) {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, guide))
                 } catch (_: ActivityNotFoundException) {
-                    toast("Open the Tabfold setup guide on GitHub.")
+                    toast("Open the edensplit setup guide on GitHub.")
                 }
             }
         }, h = 48, top = 8)
@@ -105,6 +105,23 @@ fun MainActivity.shareGroup(g: Group) {
 fun MainActivity.invitations(g: Group) {
     sheet("Invitations") { body, dialog ->
         body.put(label(g.name, 18, 600), top = 15)
+        val owner = g.me == g.people.first()
+        if (owner && !g.archived && g.people.size < 50) {
+            val field = input("Name")
+            body.put(field, top = 16)
+            body.put(button("Add person", true) {
+                val name = field.text.toString().trim()
+                task({ addPerson(g, name) }) { updated ->
+                    render(keep = true)
+                    if (dialog.isShowing) {
+                        dialog.dismiss()
+                        invitations(updated)
+                    }
+                }
+            }, top = 10)
+            body.put(label("New members can see past bills. Their share starts with the next bill.",
+                14, 400, MUTED), top = 10)
+        }
         val result = col()
         for (person in g.people) {
             val line = row().apply {
@@ -112,10 +129,10 @@ fun MainActivity.invitations(g: Group) {
                 minimumHeight = dp(45)
             }
             line.put(label(if (person == g.me) "$person (you)" else person), 0, weight = 1f)
-            if (g.me == g.people.first() && person != g.me) {
+            if (owner && person != g.me) {
                 line.put(label("Invite", 16, 600, BLUE, true).apply {
                     tap {
-                        confirm("Replace invitation?", "A new code for $person disconnects their previous phone and agent.") {
+                        confirm("Invite $person?", "Anyone with this code can read the entire group history. It replaces any previous phone and agent keys for $person.") {
                             body.removeView(result)
                             result.removeAllViews()
                             task({ issue(g, person, agent = false) }) { code ->

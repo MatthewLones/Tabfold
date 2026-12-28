@@ -109,7 +109,11 @@ struct ExpenseForm: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           Picker("Entry type", selection: $kind) {
-            ForEach(Entry.Kind.allCases.filter { prior == nil || $0 != .transfer }, id: \.self) {
+            ForEach(
+              Entry.Kind.allCases.filter {
+                $0 != .transfer || (prior == nil && group.people.count > 1)
+              }, id: \.self
+            ) {
               type in
               Text(type.rawValue).tag(type)
             }

@@ -12,7 +12,16 @@ fun main() {
     check(parseCents("99999999.99") == 9_999_999_999L && parseCents("0") == 0L)
     listOf("-1", "1.111", "1e3", "9,00.00", "", "∞", "100000000").forEach { check(parseCents(it) == null) }
 
-    val demo = Group.demo()
+    val solo = Group(name = "Home", people = listOf("Ada"), me = "Ada",
+        entries = listOf(Entry(title = "Soap", amount = 123, payer = "Ada", shares = mapOf("Ada" to 123L))))
+    solo.validate()
+    check(Group.from(solo.json()) == solo)
+    check(solo.mine == 0L && solo.payments.isEmpty())
+    val expanded = solo.copy(people = solo.people + "Ben")
+    expanded.validate()
+    check(expanded.entries == solo.entries && expanded.balances.getValue("Ben") == 0L)
+    rejects { solo.copy(people = emptyList()).validate() }
+    val demo = demoGroup()
     demo.validate()
     check(demo.currency == "CAD" && demo.symbol == "tram.fill" && demo.money(123456) == "$1,234.56")
     check(demo.paid - demo.share == demo.mine && demo.total == 48520L)
@@ -90,4 +99,18 @@ fun main() {
         transfer.copy(kind = "Income"), transfer.copy(replaces = income.id)
     ).forEach { invalid -> rejects { refund.copy(entries = listOf(invalid)).validate() } }
     println("Android ledger tests passed: splits, corrections, replay, settlements, income, transfers, validation, CSV and JSON.")
+}
+
+private fun demoGroup(): Group {
+    val names = listOf("Sam", "Alex", "Mia", "Theo")
+    val now = System.currentTimeMillis() / 1000.0
+    val entries = listOf(
+        Triple("Apartment", 24000L, 0), Triple("Airport taxi", 3800L, 2),
+        Triple("Groceries", 6640L, 1), Triple("Dinner by the river", 11200L, 3),
+        Triple("Coffee & pastries", 2880L, 0)
+    ).mapIndexed { index, (title, amount, payer) ->
+        Entry(title = title, amount = amount, payer = names[payer],
+            shares = Entry.divide(amount, names), date = now - (4 - index) * 82000)
+    }
+    return Group(name = "Lisbon", people = names, me = names.first(), entries = entries, sample = true)
 }

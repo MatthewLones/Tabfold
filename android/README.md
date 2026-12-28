@@ -1,4 +1,4 @@
-# Tabfold for Android
+# edensplit for Android
 
 This native Kotlin client uses the same [ledger service](../README.md#sharing), per-member invitations and [MCP permissions](../README.md#connect-an-mcp-agent) as the iPhone app. Groups start local. Shared groups refresh every eight seconds while open in the foreground. Pull down or choose **… → Refresh** to check immediately. Photos and receipts remain on the phone.
 
@@ -13,9 +13,9 @@ This native Kotlin client uses the same [ledger service](../README.md#sharing), 
 
 Use Android 9 or later. Open this directory in Android Studio with Android SDK 36, build tools 36.0.0 and a compatible JDK. Run the app on a device or emulator. From this directory you can also run `./gradlew :app:assembleDebug` and install `app/build/outputs/apk/debug/app-debug.apk`. Keep the same signing key for updates. Uninstalling to change signing keys can erase local data.
 
-1. Choose **Explore a sample** to create a local Lisbon group. Open its menu to remove the sample. For a real group, add everyone once on the owner's phone.
+1. Choose **Create a group**. You can start with just your own name, in CAD by default.
 2. With a reachable HTTPS host, the owner selects **… → Share group** and enters the host setup code. This uploads all group entries. Keep that code private.
-3. In **… → Invitations**, issue a code for each friend. Each friend chooses **Profile → Join a group** on either phone platform and enters their own code. Independently created groups with the same name remain separate.
+3. In **… → Invitations**, use **Add person** as needed, then issue a separate code for each friend. A new member can read the full history. Past splits stay unchanged. Each friend chooses **Profile → Join a group** on either phone platform and enters their own code. Independently created groups with the same name remain separate.
 4. Add a bill on one device and check the other. Record a correction or repayment and compare **History** on both devices. In the history view, use the arrows to switch groups or the export button for a complete CSV or JSON file. Exports are readable by anyone with access to the file.
 
 ## Tests
