@@ -15,111 +15,116 @@ struct Press: ButtonStyle {
 
 extension View {
   func primarySurface() -> some View {
-    fontDesign(.rounded)
-      .background(
-        LinearGradient(colors: [.white, Color(white: 0.91)], startPoint: .top, endPoint: .bottom),
-        in: Capsule()
-      )
-      .overlay(Capsule().strokeBorder(.white.opacity(0.74)))
-
-      .contentShape(Capsule())
+    background(Color(red: 0.28, green: 0.59, blue: 0.96), in: Capsule())
+      .overlay(Capsule().strokeBorder(Color.cyan.opacity(0.6), lineWidth: 0.8)).contentShape(
+        Capsule())
   }
-
   func charcoalButton(prominent: Bool = false, radius: CGFloat = 100) -> some View {
-    let frame = RoundedRectangle(cornerRadius: radius, style: .continuous)
-    let colors = [Color(white: prominent ? 0.245 : 0.216), Color(white: prominent ? 0.15 : 0.153)]
-    let edges = [Color.white.opacity(prominent ? 0.17 : 0.11), Color.white.opacity(0.04)]
-    return fontDesign(.rounded)
-      .background(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom), in: frame)
-      .overlay(
-        frame.strokeBorder(
-          LinearGradient(colors: edges, startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
-      )
-      .shadow(
-        color: .black.opacity(prominent ? 0.28 : 0.13), radius: prominent ? 3 : 1,
-        y: prominent ? 2 : 1
-      )
-      .contentShape(frame)
+    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    return background(Color(white: prominent ? 0.14 : 0.10), in: shape)
+      .overlay(shape.strokeBorder(.white.opacity(0.14), lineWidth: 0.75)).contentShape(shape)
   }
 }
 
 enum Page: Int, CaseIterable {
-  case groups, balances, history
-  var title: String { ["Groups", "Balances", "History"][rawValue] }
+  case groups, balances, history, profile
+  var title: String { ["Groups", "Requests", "History", "Profile"][rawValue] }
   var icon: String {
-    ["person.2.fill", "dollarsign", "clock.arrow.circlepath"][rawValue]
+    ["person.2.fill", "dollarsign", "clock.arrow.circlepath", "person.crop.circle.fill"][rawValue]
   }
 }
 
 struct Dock: View {
   @Binding var selected: Page
-  @Environment(\.accessibilityReduceMotion) private var reduced
-  @GestureState private var preview: Page?
-  @GestureState private var offset: CGSize = .zero
-  private var target: Page { preview ?? selected }
-  private var held: Bool { preview != nil }
-
-  private func page(_ x: CGFloat, _ width: CGFloat) -> Page {
-    let tabs = Page.allCases
-    return tabs[min(tabs.count - 1, max(0, Int(x / max(1, width))))]
+  @Environment(\.accessibilityReduceMotion) var reduced
+  @GestureState private var target: Page?
+  private func page(_ x: CGFloat, slot: CGFloat) -> Page {
+    Page.allCases[min(3, max(0, Int(x / max(1, slot))))]
   }
-
   var body: some View {
-    GeometryReader { size in
-      let slot = size.size.width / CGFloat(Page.allCases.count)
+    GeometryReader { bounds in
+      let slot = bounds.size.width / 4
       ZStack(alignment: .leading) {
-        Capsule().fill(Color(red: 1, green: 0.993, blue: 0.965))
-          .frame(width: slot, height: 42).offset(x: slot * CGFloat(selected.rawValue))
-          .animation(reduced ? nil : .snappy(duration: 0.17), value: selected)
-        Capsule().fill(.white.opacity(0.18)).shadow(color: .white.opacity(0.19), radius: 9)
-          .overlay(Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 0.6))
-          .frame(width: slot, height: 42).offset(x: slot * CGFloat(target.rawValue))
-          .opacity(target == selected ? 0 : 1)
-          .animation(reduced ? nil : .snappy(duration: 0.11), value: target)
+        Capsule().fill(Color(white: 0.237)).frame(width: slot, height: 54)
+          .offset(x: CGFloat((target ?? selected).rawValue) * slot)
+          .animation(reduced ? nil : .snappy(duration: 0.17), value: target ?? selected)
         HStack(spacing: 0) {
           ForEach(Page.allCases, id: \.self) { tab in
             Button {
               selected = tab
             } label: {
-              Image(systemName: tab.icon).font(.system(size: 18, weight: .medium))
+              VStack(spacing: 2) {
+                if tab == .groups {
+                  Text("tf").font(.face(26, .bold)).tracking(-1.3).frame(height: 25)
+                } else {
+                  Image(systemName: tab.icon).font(.system(size: 21, weight: .medium)).frame(
+                    height: 25)
+                }
+                Text(tab.title).font(.face(10, .semibold)).minimumScaleFactor(0.68).lineLimit(1)
+              }.frame(width: slot, height: 54).contentShape(Rectangle())
                 .foregroundStyle(
-                  selected == tab ? .black : .white.opacity(target == tab ? 1 : 0.86)
-                )
-                .frame(width: slot, height: 44).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityLabel(tab.title)
-              .accessibilityIdentifier("tab.\(tab)")
-              .accessibilityAddTraits(selected == tab ? .isSelected : [])
+                  (target ?? selected) == tab
+                    ? Color(red: 0.33, green: 0.70, blue: 1) : Color(white: 0.92))
+            }.buttonStyle(.plain).accessibilityIdentifier("tab.\(tab)").accessibilityLabel(
+              tab.title
+            )
+            .accessibilityAddTraits(tab == selected ? .isSelected : [])
           }
         }
       }
       .contentShape(Capsule())
       .highPriorityGesture(
-        DragGesture(minimumDistance: 0)
-          .updating($preview) { value, state, _ in state = page(value.location.x, slot) }
-          .updating($offset) { value, state, _ in
-            let mid = size.size.width / 2
-            state = .init(
-              width: 4 * tanh((value.location.x - mid) / max(mid, 1)),
-              height: 5 * tanh(value.translation.height / 48))
+        DragGesture(minimumDistance: 0).updating($target) { touch, state, _ in
+          state = page(touch.location.x, slot: slot)
+        }.onEnded { selected = page($0.location.x, slot: slot) })
+    }.frame(height: 54).padding(4).charcoalButton()
+      .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, -13)
+      .sensoryFeedback(.selection, trigger: target ?? selected)
+  }
+}
+
+struct Profile: View {
+  @Environment(Store.self) private var store
+  @State private var joining = false
+  @State private var connection: Group?
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 15) {
+        Heading("Profile")
+        if let g = store.current {
+          HStack(spacing: 12) {
+            Image(systemName: "person.crop.circle.fill").font(.system(size: 46)).foregroundStyle(
+              .secondary)
+            VStack(alignment: .leading, spacing: 4) {
+              Text(g.me).font(.face(19, .semibold))
+              Text(g.name).foregroundStyle(Style.muted).font(.face(13))
+            }
+          }.plate()
+        }
+        Action("Join a group", "link", light: false) { joining = true }
+        if !store.groups.isEmpty {
+          Text("Agent connections").font(.face(17, .semibold)).padding(.top, 10)
+          ForEach(store.groups.filter { !$0.archived }) { group in
+            Button {
+              connection = group
+            } label: {
+              HStack(spacing: 14) {
+                Badge(group.symbol, 38)
+                VStack(alignment: .leading, spacing: 4) {
+                  Text(group.name).font(.face(16, .semibold))
+                  Text(group.server == nil ? "Set up sharing" : "Manage access").font(.face(13))
+                    .foregroundStyle(Style.muted)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.secondary).font(.caption.bold())
+              }.plate()
+            }.buttonStyle(Press())
           }
-          .onEnded { selected = page($0.location.x, slot) })
-    }
-    .frame(height: 42).padding(4).frame(maxWidth: 430)
-    .background {
-      if #available(iOS 26, *) {
-        Color.clear.glassEffect(.regular.tint(.black.opacity(0.28)), in: Capsule())
-      } else {
-        Capsule().fill(.thinMaterial).overlay(Capsule().fill(.black.opacity(0.28)))
+        }
+      }.padding(.horizontal, 20)
+    }.sheet(isPresented: $joining) { Join().sheetStyle() }
+      .sheet(item: $connection) { g in
+        Connections(group: g, agentOnly: g.server != nil).sheetStyle()
       }
-    }
-    .overlay(Capsule().strokeBorder(.white.opacity(held ? 0.21 : 0.07), lineWidth: 0.75))
-    .shadow(color: .white.opacity(held ? 0.13 : 0), radius: 11)
-    .shadow(color: .black.opacity(0.24), radius: 12, y: 4)
-    .scaleEffect(x: held && !reduced ? 1.034 : 1, y: held && !reduced ? 1.095 : 1)
-    .animation(reduced ? nil : .spring(response: 0.25, dampingFraction: 0.76), value: held)
-    .offset(reduced ? .zero : offset)
-    .animation(reduced ? nil : .spring(response: 0.18, dampingFraction: 0.77), value: offset)
-    .padding(.horizontal, 14).padding(.vertical, 8)
-    .sensoryFeedback(.selection, trigger: target)
   }
 }

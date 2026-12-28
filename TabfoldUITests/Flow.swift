@@ -24,10 +24,11 @@ final class Flow: XCTestCase {
     XCTAssertTrue(add.waitForExistence(timeout: 15))
     capture("Expenses")
     app.buttons["Balances"].firstMatch.tap()
-    XCTAssertTrue(app.buttons["Settle up"].waitForExistence(timeout: 6))
+    XCTAssertTrue(app.buttons["reimbursements"].waitForExistence(timeout: 6))
     capture("Balances")
     app.buttons["Photos"].firstMatch.tap()
     XCTAssertTrue(app.buttons["Add photo"].waitForExistence(timeout: 6))
+    capture("Photos")
     app.buttons["Expenses"].firstMatch.tap()
     add.tap()
     let price = app.textFields["amount"]
@@ -42,23 +43,49 @@ final class Flow: XCTestCase {
       .firstMatch
     XCTAssertTrue(ticket.waitForExistence(timeout: 6))
     app.buttons["Balances"].firstMatch.tap()
-    app.buttons["Settle up"].tap()
+    app.buttons["reimbursements"].tap()
     let pay = app.buttons.containing(NSPredicate(format: "label CONTAINS '→'")).firstMatch
     XCTAssertTrue(pay.waitForExistence(timeout: 4))
     pay.tap()
     app.alerts.buttons["Record payment"].tap()
+    XCTAssertTrue(app.staticTexts["Settle up"].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["reimbursements"].waitForExistence(timeout: 5))
     app.buttons["Expenses"].firstMatch.tap()
-    let record = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Settlement'"))
+    let record = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Reimbursement'"))
       .firstMatch
     XCTAssertTrue(record.waitForExistence(timeout: 6))
     app.navigationBars.buttons.element(boundBy: 0).tap()
     XCTAssertTrue(lisbon.waitForExistence(timeout: 5))
     app.buttons["tab.history"].tap()
     XCTAssertTrue(app.textFields["Find a bill or payer"].waitForExistence(timeout: 4))
+    capture("History")
+    XCTAssertTrue(app.buttons["event.1"].waitForExistence(timeout: 5))
+    app.buttons["reverseHistory"].tap()
+    XCTAssertTrue(app.buttons["event.7"].waitForExistence(timeout: 5))
     XCTAssertTrue(ticket.exists)
     XCTAssertTrue(record.exists)
+    app.buttons["event.7"].tap()
+    XCTAssertTrue(app.staticTexts["Reimbursement #7"].waitForExistence(timeout: 5))
+    capture("Record")
+    app.buttons["Close"].tap()
     app.buttons["openHistoryGroup"].tap()
     XCTAssertTrue(add.waitForExistence(timeout: 5))
+  }
+
+  func testExport() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-uiTesting"]
+    app.launch()
+    XCTAssertTrue(app.buttons["group.Lisbon"].waitForExistence(timeout: 15))
+    app.buttons["tab.history"].tap()
+    XCTAssertTrue(app.buttons["Export history"].waitForExistence(timeout: 5))
+    app.buttons["Export history"].tap()
+    XCTAssertTrue(app.buttons["Export CSV"].waitForExistence(timeout: 5))
+    capture("Export")
+    app.buttons["Export CSV"].tap()
+    XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 14))
+    capture("Picker")
   }
 
   func testNewGroup() {

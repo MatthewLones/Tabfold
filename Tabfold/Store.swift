@@ -109,6 +109,16 @@ final class Store {
       } else {
         #if DEBUG
           groups = [.demo]
+          if testing {
+            groups += [
+              Group(
+                name: "Lake House", currency: "CAD", people: ["Sam", "Alex"], me: "Sam",
+                icon: "house.fill"),
+              Group(
+                name: "Weekend Away", currency: "CAD", people: ["Sam", "Mia"], me: "Sam",
+                icon: "beach.umbrella.fill"),
+            ]
+          }
         #endif
       }
     } catch {
@@ -134,6 +144,9 @@ final class Store {
   func update(_ group: Group) throws {
     var next = groups
     if let index = next.firstIndex(where: { $0.id == group.id }) {
+      guard group.entries.starts(with: next[index].entries) else {
+        throw Problem("Saved history has changed. Reopen this group before continuing.")
+      }
       next[index] = group
     } else {
       next.append(group)
@@ -145,7 +158,7 @@ final class Store {
     guard expected == nil || expected == g.id else { throw Problem("Group mismatch.") }
     if let prior = groups.first(where: { $0.id == g.id }) {
       guard prior.server == link.address || (prior.server == nil && expected == g.id),
-        prior.me == g.me
+        prior.me == g.me, g.entries.starts(with: prior.entries)
       else { throw Problem("This group already has a different account.") }
     }
     g.server = link.address
@@ -197,7 +210,9 @@ final class Store {
       if let id = e.replaces, !g.active.contains(where: { $0.id == id }) {
         throw Problem("This entry has changed.")
       }
-      g.entries.append(e)
+      var event = e
+      event.recordedAt = Date.now.timeIntervalSince1970
+      g.entries.append(event)
     }
     try update(g)
     pulse += 1
@@ -218,7 +233,7 @@ extension Group {
     for e in entries {
       guard UUID(uuidString: e.id) != nil, ids.insert(e.id).inserted, members.contains(e.payer),
         members.contains(e.author), (1...9_999_999_999).contains(e.amount),
-        (0...253_402_300_799).contains(e.date)
+        (0...253_402_300_799).contains(e.date), (0...253_402_300_799).contains(e.recordedAt ?? 0)
       else { throw invalid }
       if let to = e.recipient {
         guard members.contains(to), to != e.payer, e.shares.isEmpty, e.replaces == nil else {

@@ -41,6 +41,30 @@ import Foundation
     let saved = try JSONDecoder().decode(Group.self, from: data)
     precondition(saved.entries.count == 4 && saved.expenses.count == 1)
     precondition(saved.payments.isEmpty && saved.balances.values.allSatisfy { $0 == 0 })
-    print("Cent allocation, corrections, settlements and persistence passed.")
+    // A backdated correction cannot change the first bill or its historical balances.
+    g.entries[1].date = 10
+    g.entries[1].recordedAt = 1_700_000_001
+    g.entries[1].title = "  =SUM(\"A\",2)"
+    g.entries[1].agent = true
+    g.server = "https://hidden.example"
+    precondition(g.records.map(\.sequence) == [1, 2, 3, 4])
+    precondition(
+      g.records.map(\.kind) == ["Expense", "Correction", "Reimbursement", "Reimbursement"])
+    precondition(g.records[0].replacedBySequence == 2 && g.records[1].replacesSequence == 1)
+    precondition(g.balances(after: 1)["S"] == 667 && g.balances(after: 2)["S"] == -650)
+    precondition(g.balances(after: 4) == g.balances)
+    let bytes = try g.historyJSON()
+    let archive = try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
+    let events = archive["records"] as! [[String: Any]]
+    precondition(archive["server"] == nil && events.count == 4)
+    let raw = try JSONSerialization.data(withJSONObject: events.map { $0["entry"]! })
+    let restored = try JSONDecoder().decode([Entry].self, from: raw)
+    precondition(restored == g.entries && restored[0].recordedAt == nil)
+    let rows = g.csv.components(separatedBy: "\r\n")
+    precondition(rows.count == 6 && rows[1].contains(e.id))
+    precondition(rows[2].contains("\"'  =SUM(\"\"A\"\",2)\""))
+    precondition(rows[2].hasSuffix("\"650\",\"351\",\"\""))
+    precondition(rows[3].contains("Reimbursement") && !g.csv.contains("hidden.example"))
+    print("Splits, corrections, settlements, persistence, replay, CSV and JSON passed.")
   }
 }

@@ -52,7 +52,7 @@ struct Connections: View {
               Spacer()
 
               if group.server != nil && group.me == group.people.first && person != group.me {
-                Button("Invite") { confirm = person }.foregroundStyle(Style.mint)
+                Button("Invite") { confirm = person }.foregroundStyle(Style.blue)
               }
             }.frame(minHeight: 33)
           }
@@ -76,7 +76,7 @@ struct Connections: View {
           Link(
             "Server setup guide",
             destination: URL(string: "https://github.com/MatthewLones/Tabfold#sharing")!
-          ).foregroundStyle(Style.mint)
+          ).foregroundStyle(Style.blue)
         } else if agentOnly {
           Detail(
             "sparkles", "Agent access",
@@ -87,8 +87,18 @@ struct Connections: View {
             issue(group.me, agent: true, revoke: true)
           }
         }
-        if !message.isEmpty { Text(message).font(.callout).foregroundStyle(Style.mint) }
+        if !message.isEmpty { Text(message).font(.callout).foregroundStyle(Style.blue) }
         if !issued.isEmpty {
+          if agentOnly, let server = group.server, let key = issued.split(separator: "#").last {
+            Text("MCP server").font(.face(14, .bold))
+            Text(URL(string: server)!.appendingPathComponent("mcp").absoluteString)
+              .textSelection(.enabled).font(.face(14)).plate()
+            ShareLink(item: String(key)) {
+              Label("Share bearer key", systemImage: "key").padding().charcoalButton()
+            }
+            Text("For a local stdio connection, use the complete private code as TABFOLD_CODE.")
+              .font(.face(13)).foregroundStyle(.secondary)
+          }
           ShareLink(item: issued) {
             Label("Share private code", systemImage: "square.and.arrow.up").padding()
               .charcoalButton()
@@ -124,7 +134,7 @@ struct Connections: View {
           revoke
           ? "Agent disconnected."
           : (agent
-            ? "Set TABFOLD_CODE to this private code. Any previous agent key has expired."
+            ? "Use the key as a bearer token in your MCP client. Any previous key has expired."
             : "Invitation ready for " + person)
       } catch { message = error.localizedDescription }
     }

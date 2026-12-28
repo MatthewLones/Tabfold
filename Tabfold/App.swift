@@ -3,7 +3,9 @@ import SwiftUI
 @main
 struct TabfoldApp: App {
   var body: some Scene {
-    WindowGroup { Root().environment(Store.shared).preferredColorScheme(.dark).tint(.white) }
+    WindowGroup {
+      Root().environment(Store.shared).preferredColorScheme(.dark).tint(.white).font(.face(16))
+    }
   }
 }
 
@@ -19,6 +21,7 @@ struct Root: View {
           Groups().tag(Page.groups)
           AllBalances().tag(Page.balances)
           History().tag(Page.history)
+          Profile().tag(Page.profile)
         }.tabViewStyle(.page(indexDisplayMode: .never))
           .animation(reduced ? nil : .smooth(duration: 0.225), value: store.page)
         Dock(selected: $store.page)

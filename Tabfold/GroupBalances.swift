@@ -32,37 +32,46 @@ struct GroupBalances: View {
     let net = g.balances
     let payments = personalPayments
     ScrollView {
-      VStack(alignment: .leading, spacing: 9) {
+      VStack(alignment: .leading, spacing: 6) {
         Button {
           settling = true
         } label: {
           HStack(spacing: 14) {
-            Badge(g.mine == 0 ? "checkmark" : g.mine > 0 ? "arrow.down.left" : "arrow.up.right", 46)
+            Badge(g.mine == 0 ? "paid" : "transfer", 50)
             VStack(alignment: .leading, spacing: 4) {
               Text(g.mine == 0 ? "You’re settled up" : "\(g.balanceLabel) \(g.money(abs(g.mine)))")
-                .font(.system(.headline, design: .rounded))
+                .font(.face(17, .semibold)).tracking(-0.45)
               if !payments.isEmpty {
                 Text(counterparties)
-                  .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                  .font(.face(13)).foregroundStyle(Style.muted).lineLimit(2)
               }
             }
             Spacer()
             if !g.archived && !g.payments.isEmpty {
               Image(systemName: "chevron.right").foregroundStyle(.tertiary)
             }
-          }.plate()
+          }.padding(.horizontal, 19).frame(minHeight: 73).background(
+            Style.sheet, in: RoundedRectangle(cornerRadius: 26))
         }.buttonStyle(Press()).disabled(g.archived || g.payments.isEmpty)
+        if !g.archived && !g.payments.isEmpty {
+          Button {
+            settling = true
+          } label: {
+            Text("View reimbursements").font(.face(14, .semibold)).foregroundStyle(Style.blue)
+              .frame(maxWidth: .infinity, minHeight: 48).background(Style.sheet, in: Capsule())
+          }.buttonStyle(Press()).accessibilityIdentifier("reimbursements")
+        }
         HStack {
-          Text("Balances").font(Style.heading(25))
+          Text("Balances").font(.face(17, .semibold))
           Spacer()
           Button {
             sorted.toggle()
           } label: {
             Image(systemName: sorted ? "textformat.abc" : "arrow.up.arrow.down").foregroundStyle(
-              Style.mint
-            ).frame(width: 44, height: 44)
+              Style.blue
+            ).frame(width: 36, height: 36)
           }.accessibilityLabel(sorted ? "Sort by name" : "Sort by balance")
-        }.padding(.top, 8)
+        }.padding(.top, 20)
         let roster = sortedMembers(net)
         ForEach(roster, id: \.self) { p in
           let value = net[p] ?? 0
@@ -73,35 +82,35 @@ struct GroupBalances: View {
             memberRow(p, value: value)
           }.buttonStyle(Press())
         }
-      }.padding(.horizontal, 20).padding(.vertical, 10)
+      }.padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 10)
     }.refreshable { await store.refresh() }
       .sheet(isPresented: $showPerson) {
         ScrollView {
           VStack(alignment: .leading, spacing: 4) {
             SheetTop(selected)
             Text(personSummary)
-              .font(.subheadline).foregroundStyle(.secondary)
+              .font(.face(13)).foregroundStyle(Style.muted)
             Timeline(g: g, person: selected)
           }.panel()
         }.sheetStyle()
       }
   }
   private func memberRow(_ p: String, value: Int) -> some View {
-    HStack(spacing: 13) {
+    HStack(spacing: 8) {
       Text(
         p.split(separator: " ").prefix(2).map { String($0.prefix(1)) }.joined().uppercased()
       )
-      .font(.system(.subheadline, design: .rounded, weight: .semibold))
-      .frame(width: 38, height: 38).background(.white.opacity(0.1), in: Circle())
-      Text(p + (p == g.me ? " (you)" : "")).lineLimit(1)
+      .font(.face(18, .bold)).foregroundStyle(Color(white: 0.74))
+      .frame(width: 40, height: 40).background(.white.opacity(0.22), in: Circle())
+      Text(p + (p == g.me ? " (me)" : "")).font(.face(17)).tracking(-0.45).lineLimit(1)
       Spacer()
       Text((value > 0 ? "+" : "") + g.money(value)).font(
-        .system(.headline, design: .rounded)
+        .face(17, .semibold)
       )
       .foregroundStyle(
         value > 0
-          ? Style.mint : value < 0 ? Color(red: 1, green: 0.48, blue: 0.43) : .secondary)
-    }.padding(.leading, 11).padding(.trailing, 18).padding(.vertical, 9).background(
+          ? Style.mint : value < 0 ? Style.debt : Color(white: 0.72))
+    }.padding(.leading, 15).padding(.trailing, 18).padding(.vertical, 6).background(
       Style.sheet, in: Capsule())
   }
 }

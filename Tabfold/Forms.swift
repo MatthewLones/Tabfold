@@ -20,7 +20,7 @@ struct SheetTop: View {
 extension View {
   func field() -> some View {
     padding(.horizontal, 17).frame(minHeight: 54)
-      .background(.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 18))
+      .background(Style.sheet, in: RoundedRectangle(cornerRadius: 18))
   }
   func panel() -> some View { padding(20).frame(maxWidth: 520).frame(maxWidth: .infinity) }
 }
@@ -124,9 +124,9 @@ struct ExpenseForm: View {
       VStack(alignment: .leading, spacing: 15) {
         SheetTop(prior == nil ? "Add expense" : "Edit expense")
         HStack {
-          Text(group.currency).foregroundStyle(Style.mint)
+          Text(group.currency).foregroundStyle(Style.blue)
           TextField("0.00", text: $price).font(
-            .system(size: 43, weight: .semibold, design: .rounded)
+            .face(42, .semibold)
           )
           .keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier(
             "amount")
@@ -139,7 +139,10 @@ struct ExpenseForm: View {
             ForEach(group.people, id: \.self) { Text(group.label($0)).tag($0) }
           }
         }.field()
-        DatePicker("Date", selection: $date, in: ...Date(), displayedComponents: .date).field()
+        DatePicker(
+          "Date", selection: $date, in: Date(timeIntervalSince1970: 0)...Date(),
+          displayedComponents: .date
+        ).field()
         Picker("Split", selection: $custom) {
           Text("Equal split").tag(false)
           Text("Exact amounts").tag(true)
@@ -151,7 +154,7 @@ struct ExpenseForm: View {
             } label: {
               HStack {
                 Image(systemName: included.contains(who) ? "checkmark.circle.fill" : "circle")
-                  .foregroundStyle(included.contains(who) ? Style.mint : .secondary)
+                  .foregroundStyle(included.contains(who) ? Style.blue : .secondary)
                 Text(group.label(who))
                 Spacer()
               }.contentShape(Rectangle()).frame(minHeight: 42)
@@ -189,7 +192,7 @@ struct ExpenseForm: View {
             } catch { self.error = error.localizedDescription }
           }
         }.disabled(!valid || store.busy).padding(.horizontal, 20).padding(.vertical, 8).background(
-          Style.sheet)
+          Style.ink)
       }
   }
 }
@@ -202,10 +205,23 @@ struct EntryDetail: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
-        SheetTop("Details")
+        let record = group.records.first { $0.id == entry.id }
+        SheetTop(record.map { "\($0.kind) #\($0.sequence)" } ?? "Details")
         EntryRow(g: group, e: entry)
         Text("Recorded by " + entry.author + (entry.agent ? " via agent" : "")).foregroundStyle(
           .secondary)
+        VStack(alignment: .leading, spacing: 8) {
+          Text("Dated " + entry.when.formatted(date: .long, time: .omitted))
+          if let at = entry.recordedAt {
+            Text(
+              "Added "
+                + Date(timeIntervalSince1970: at).formatted(date: .abbreviated, time: .standard))
+          }
+          if let to = entry.recipient { Text(entry.payer + " → " + to) }
+          if let prior = record?.replacesSequence { Text("Corrects #\(prior)") }
+          if let next = record?.replacedBySequence { Text("Corrected by #\(next)") }
+        }.font(.face(14))
+        if !entry.shares.isEmpty { Text("Original split").font(.face(16, .bold)) }
         ForEach(group.people, id: \.self) { member in
           if let share = entry.shares[member] {
             HStack {
@@ -214,6 +230,18 @@ struct EntryDetail: View {
               Text(group.money(share))
             }
           }
+        }
+        if let record {
+          let net = group.balances(after: record.sequence)
+          DisclosureGroup("Balances after #\(record.sequence)") {
+            ForEach(group.people, id: \.self) { person in
+              HStack {
+                Text(person)
+                Spacer()
+                Text(group.money(net[person, default: 0]))
+              }.padding(.vertical, 5)
+            }
+          }.font(.face(14, .semibold)).plate()
         }
         if let id = entry.replaces, let original = group.entries.first(where: { $0.id == id }) {
           Text("Previous version").font(.headline)

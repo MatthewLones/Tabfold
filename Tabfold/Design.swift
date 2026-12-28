@@ -1,11 +1,26 @@
 import SwiftUI
 
 enum Style {
-  static let ink = Color(red: 0.052, green: 0.055, blue: 0.064)
-  static let sheet = Color(red: 0.109, green: 0.114, blue: 0.126)
-  static let mint = Color(red: 0.66, green: 0.92, blue: 0.82)
-  static func heading(_ size: CGFloat = 44) -> Font {
-    .system(size: size, weight: .semibold, design: .serif)
+  static let ink = Color.black
+  static let sheet = Color(red: 0.114, green: 0.114, blue: 0.122)
+  static let blue = Color(red: 0.06, green: 0.65, blue: 1)
+  static let mint = Color(red: 0.11, green: 0.80, blue: 0.59)
+  static let debt = Color(red: 0.98, green: 0.24, blue: 0.18)
+  static let muted = Color(white: 0.58)
+  static func heading(_ size: CGFloat = 34) -> Font {
+    .face(size, .bold)
+  }
+}
+
+extension Font {
+  enum Face: String {
+    case regular = "Regular"
+    case medium = "Medium"
+    case semibold = "SemiBold"
+    case bold = "Bold"
+  }
+  static func face(_ size: CGFloat, _ weight: Face = .medium) -> Font {
+    .custom("Montserrat-" + weight.rawValue, size: size, relativeTo: .body)
   }
 }
 
@@ -40,10 +55,10 @@ struct Action: View {
       action()
     } label: {
       let label = Label(title, systemImage: icon)
-        .font(.headline).padding(.horizontal, 16).padding(.vertical, 12)
+        .font(.face(16, .semibold)).padding(.horizontal, 16).padding(.vertical, 12)
         .frame(maxWidth: .infinity).frame(minHeight: 56)
       if light {
-        label.foregroundStyle(.black).primarySurface()
+        label.foregroundStyle(.white).primarySurface()
       } else {
         label.foregroundStyle(.white).charcoalButton(prominent: true)
       }
@@ -72,8 +87,8 @@ struct Detail: View {
     HStack(alignment: .top, spacing: 15) {
       RowIcon(icon)
       VStack(alignment: .leading, spacing: 5) {
-        Text(title).font(.headline)
-        Text(subtitle).font(.subheadline).foregroundStyle(.secondary).fixedSize(
+        Text(title).font(.face(16, .semibold))
+        Text(subtitle).font(.face(14)).foregroundStyle(.secondary).fixedSize(
           horizontal: false, vertical: true)
       }.frame(maxWidth: .infinity, alignment: .leading)
     }.padding(.vertical, 9).accessibilityElement(children: .combine)
@@ -88,7 +103,7 @@ extension View {
         in: RoundedRectangle(cornerRadius: 25, style: .continuous))
   }
   func sheetStyle() -> some View {
-    self.presentationCornerRadius(38).presentationBackground(Style.sheet)
+    self.presentationCornerRadius(38).presentationBackground(Style.ink)
       .presentationDragIndicator(.visible).preferredColorScheme(.dark)
   }
 }
@@ -100,33 +115,51 @@ struct Badge: View {
     self.symbol = symbol
     self.side = side
   }
-  var accent: Color {
-    switch symbol {
-    case "tram.fill", "lightbulb.fill", "sun.max.fill", "cup.and.saucer.fill", "guitars.fill":
-      return Color(red: 1, green: 0.77, blue: 0.39)
-    case "creditcard.fill", "bed.double.fill", "wineglass.fill", "car.fill", "backpack.fill":
-      return Color(red: 0.77, green: 0.7, blue: 1)
-    case "fork.knife", "flame.fill", "heart.fill", "arrow.up.right",
-      "takeoutbag.and.cup.and.straw.fill", "gift.fill", "ticket.fill":
-      return Color(red: 1, green: 0.57, blue: 0.47)
-    case "airplane", "arrow.uturn.left", "water.waves", "snowflake", "sailboat.fill", "map.fill",
-      "train.side.front.car":
-      return Color(red: 0.48, green: 0.79, blue: 1)
-    default: return Style.mint
-    }
-  }
+  static let glyphs: [String: String] = [
+    "house.fill": "🏠", "beach.umbrella.fill": "🏖️", "tram.fill": "🇵🇹", "wineglass.fill": "🥂",
+    "airplane": "✈️", "tent.fill": "🏕️", "snowflake": "🎿", "cart.fill": "🛒", "mountain.2.fill": "🏔️",
+    "birthday.cake.fill": "🎂", "sun.max.fill": "☀️", "flame.fill": "🔥", "gift.fill": "🎁",
+    "car.fill": "🚕",
+    "fork.knife": "🍽️", "soccerball": "⚽️", "guitars.fill": "🎸", "sailboat.fill": "⛵️",
+    "leaf.fill": "🇨🇦",
+    "map.fill": "🗺️", "water.waves": "🌊", "bicycle": "🚲", "backpack.fill": "🎒", "heart.fill": "❤️",
+    "star.fill": "⭐️", "arrow.uturn.left": "↩️", "creditcard.fill": "💳", "cup.and.saucer.fill": "☕️",
+    "bed.double.fill": "🛏️", "takeoutbag.and.cup.and.straw.fill": "🥡", "fuelpump.fill": "⛽️",
+    "train.side.front.car": "🚆", "lightbulb.fill": "📅", "ticket.fill": "🎟️", "transfer": "💸",
+    "paid": "✅",
+  ]
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: side * 0.35, style: .continuous)
-    Image(systemName: symbol)
-      .font(.system(size: side * 0.46, weight: .semibold))
-      .symbolRenderingMode(.hierarchical)
-      .foregroundStyle(accent)
+    EmojiLabel(glyph: Self.glyphs[symbol] ?? symbol, side: side)
       .frame(width: side, height: side)
-      .background(
-        LinearGradient(
-          colors: [accent.opacity(0.19), accent.opacity(0.09)], startPoint: .topLeading,
-          endPoint: .bottomTrailing), in: shape
-      )
-      .overlay(shape.strokeBorder(accent.opacity(0.12), lineWidth: 0.65))
+  }
+}
+private struct EmojiLabel: UIViewRepresentable {
+  let glyph: String
+  let side: CGFloat
+  func makeUIView(context: Context) -> UILabel {
+    let label = UILabel()
+    label.textAlignment = .center
+    label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    return label
+  }
+  #if targetEnvironment(simulator)
+    // Some runtimes resolve the emoji family to a placeholder face.
+    private static let simulatorFace: CTFontDescriptor? = {
+      guard let root = ProcessInfo.processInfo.environment["SIMULATOR_ROOT"] else { return nil }
+      let file = URL(fileURLWithPath: root).appending(
+        path: "System/Library/Fonts/CoreAddition/AppleColorEmoji-160px.ttc")
+      return (CTFontManagerCreateFontDescriptorsFromURL(file as CFURL) as? [CTFontDescriptor])?
+        .first
+    }()
+  #endif
+  func updateUIView(_ label: UILabel, context: Context) {
+    let size = side * 0.94
+    label.font = .systemFont(ofSize: size)
+    #if targetEnvironment(simulator)
+      if let face = Self.simulatorFace {
+        label.font = CTFontCreateWithFontDescriptor(face, size, nil) as UIFont
+      }
+    #endif
+    label.text = glyph
   }
 }

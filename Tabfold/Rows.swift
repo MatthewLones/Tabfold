@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct EntryRow: View {
   let g: Group
@@ -20,32 +21,31 @@ struct EntryRow: View {
     return types.first { text.contains($0.0) }?.1 ?? "creditcard.fill"
   }
   var body: some View {
-    HStack(spacing: 12) {
-      Badge(symbol, 39).accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 3) {
+    HStack(spacing: 10) {
+      Badge(symbol, 34).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 3) {
-          Text(e.title).strikethrough(old).lineLimit(2).font(
-            .system(.body, design: .rounded, weight: .medium))
+          Text(e.recipient == nil ? e.title : "Reimbursement").strikethrough(old).lineLimit(2).font(
+            .face(16.5, .medium)
+          ).tracking(-0.48)
           if e.agent {
-            Image(systemName: "sparkles").foregroundStyle(Style.mint).accessibilityLabel("Agent")
+            Image(systemName: "sparkles").foregroundStyle(Style.blue).accessibilityLabel("Agent")
           }
         }
-        Text(
-          e.recipient.map { g.label(e.payer) + " → " + g.label($0) }
-            ?? "Paid by \(e.payer == g.me ? "you" : e.payer)"
-        )
-        .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+        (Text(e.recipient == nil ? "Paid by " : "Transferred by ").font(.face(12, .medium))
+          + Text(e.payer + (e.payer == g.me ? " (me)" : "")).font(.face(12, .bold)))
+          .foregroundStyle(Style.muted).lineLimit(2).tracking(-0.2)
         if old {
           Text("Previous version").font(.caption).foregroundStyle(.secondary)
         } else if e.replaces != nil {
-          Text("Edited").font(.caption).foregroundStyle(Style.mint)
+          Text("Edited").font(.caption).foregroundStyle(Style.blue)
         }
       }
       Spacer(minLength: 0)
-      Text(g.money(e.amount)).font(.system(.headline, design: .rounded, weight: .semibold))
-        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65).layoutPriority(1)
-    }.padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 68)
-      .background(Style.sheet, in: RoundedRectangle(cornerRadius: 23, style: .continuous))
+      Text(g.money(e.amount)).font(.face(17, .bold))
+        .tracking(-0.3).lineLimit(1).minimumScaleFactor(0.65).layoutPriority(1)
+    }.padding(.horizontal, 19).padding(.vertical, 9).frame(minHeight: 62)
+      .background(Style.sheet, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
       .opacity(old ? 0.68 : 1).contentShape(Rectangle())
   }
 }
@@ -53,21 +53,14 @@ struct EntryRow: View {
 struct Timeline: View {
   let g: Group
   var search = ""
-  var history = false
   var person: String?
-  var filter = 0
   @State private var detail: Entry?
   private func matchingEntries(_ old: Set<String>) -> [Entry] {
     return g.entries.reversed().filter { e in
-      if filter == 1 && e.recipient != nil || filter == 2 && e.recipient == nil
-        || filter == 3 && e.replaces == nil && !old.contains(e.id)
-      {
-        return false
-      }
       let matches = person.map { $0 == e.payer || e.recipient == $0 || e.shares[$0] != nil } ?? true
       let words =
         [e.title, e.payer, e.author, e.recipient ?? "", g.money(e.amount)] + Array(e.shares.keys)
-      return (history || !old.contains(e.id)) && matches
+      return !old.contains(e.id) && matches
         && (search.trimmed.isEmpty
           || words.joined(separator: " ").localizedCaseInsensitiveContains(search.trimmed))
     }
@@ -76,15 +69,17 @@ struct Timeline: View {
     let old = Set(g.entries.compactMap(\.replaces))
     let visible = matchingEntries(old)
     let days = Dictionary(grouping: visible) { Calendar.current.startOfDay(for: $0.when) }
-    LazyVStack(alignment: .leading, spacing: 8) {
+    let order = days.keys.sorted(by: >)
+    LazyVStack(alignment: .leading, spacing: 6) {
       if visible.isEmpty {
         ContentUnavailableView(
           search.isEmpty ? "No entries yet" : "No matches",
           systemImage: search.isEmpty ? "list.bullet" : "magnifyingglass")
       }
-      ForEach(days.keys.sorted(by: >), id: \.self) { date in
+      ForEach(order, id: \.self) { date in
         Text(date.formatted(.dateTime.month(.abbreviated).day().year()))
-          .font(.system(.headline, design: .rounded)).padding(.top, 16).padding(.bottom, 3)
+          .font(.face(17, .semibold)).tracking(-0.45).padding(.top, date == order.first ? 11 : 25)
+          .padding(.bottom, 3)
         ForEach(days[date] ?? []) { e in
           Button {
             detail = e
@@ -102,6 +97,28 @@ struct History: View {
   @Environment(Store.self) var store
   @State var search = ""
   @State var filter = 0
+  @State var reverse = false
+  @State var detail: Entry?
+  @State var exportType: UTType?
+  private func records(_ group: Group) -> [LedgerRecord] {
+    var rows = group.records.filter { record in
+      let e = record.entry
+      if filter == 1 && e.recipient != nil || filter == 2 && e.recipient == nil
+        || filter == 3 && e.replaces == nil && record.replacedBySequence == nil
+      {
+        return false
+      }
+      if search.trimmed.isEmpty { return true }
+      let fields =
+        [
+          e.title, e.author, e.payer, e.recipient ?? "", record.kind, group.money(e.amount),
+          "#\(record.sequence)",
+        ] + Array(e.shares.keys)
+      return fields.joined(separator: " ").localizedCaseInsensitiveContains(search.trimmed)
+    }
+    if reverse { rows.reverse() }
+    return rows
+  }
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
@@ -113,7 +130,7 @@ struct History: View {
             } label: {
               HStack(spacing: 10) {
                 Badge(g.symbol, 40)
-                Text(g.name).font(.headline).lineLimit(1)
+                Text(g.name).font(.face(16, .semibold)).lineLimit(1)
                 Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
               }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(Press()).accessibilityIdentifier("openHistoryGroup")
@@ -133,9 +150,11 @@ struct History: View {
               Image(systemName: "arrow.left.arrow.right").frame(width: 44, height: 44)
                 .charcoalButton()
             }.accessibilityLabel("Switch group")
-            ShareLink(item: g.csv, subject: Text(g.name + " · Tabfold")) {
+            Menu {
+              ExportOptions(type: $exportType)
+            } label: {
               Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44).charcoalButton()
-            }.accessibilityLabel("Export CSV")
+            }.accessibilityLabel("Export history")
           }
           TextField("Find a bill or payer", text: $search).field()
           Picker("Entry type", selection: $filter) {
@@ -144,7 +163,42 @@ struct History: View {
             Text("Payments").tag(2)
             Text("Edits").tag(3)
           }.pickerStyle(.segmented)
-          Timeline(g: g, search: search, history: true, filter: filter).id(g.id)
+          Button {
+            reverse.toggle()
+          } label: {
+            HStack {
+              Text(reverse ? "Most recent first" : "Order added")
+              Spacer()
+              Image(systemName: reverse ? "arrow.up" : "arrow.down")
+            }.font(.face(13, .semibold)).foregroundStyle(Style.blue).frame(minHeight: 44)
+              .contentShape(Rectangle())
+          }.buttonStyle(Press()).accessibilityIdentifier("reverseHistory")
+          let events = records(g)
+          LazyVStack(alignment: .leading, spacing: 14) {
+            if events.isEmpty {
+              ContentUnavailableView(
+                g.entries.isEmpty ? "No entries yet" : "No matches",
+                systemImage: "clock.arrow.circlepath")
+            }
+            ForEach(events) { record in
+              let e = record.entry
+              Button {
+                detail = e
+              } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                  HStack {
+                    Text(
+                      "#\(record.sequence)  ·  "
+                        + e.when.formatted(date: .abbreviated, time: .omitted))
+                    Spacer()
+                    Text("By " + e.author + (e.agent ? " via agent" : "")).lineLimit(1)
+                  }.font(.face(12, .semibold)).foregroundStyle(Style.muted).padding(.horizontal, 6)
+                  EntryRow(g: g, e: e, old: record.replacedBySequence != nil)
+                }
+              }.buttonStyle(Press()).accessibilityIdentifier("event.\(record.sequence)")
+            }
+          }.id(g.id).padding(.bottom, 20)
+            .sheet(item: $detail) { e in EntryDetail(group: g, entry: e).sheetStyle() }
         } else {
           ContentUnavailableView(
             "No groups yet", systemImage: "clock.arrow.circlepath",
@@ -153,9 +207,12 @@ struct History: View {
       }.padding(.horizontal, 20)
     }.scrollDismissesKeyboard(.interactively).refreshable { await store.refresh() }
       .onChange(of: store.current?.id) { _, _ in
+        reverse = false
         search = ""
         filter = 0
       }
+      .exportHistory(store.current, type: $exportType)
+      .sensoryFeedback(.selection, trigger: reverse)
       .sensoryFeedback(.selection, trigger: filter)
   }
 }

@@ -40,7 +40,7 @@ struct Album: View {
         .padding(.top, 62)
       } else {
         LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 5
+          columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4
         ) {
           ForEach(images, id: \.self) { url in
             Button {
@@ -48,11 +48,11 @@ struct Album: View {
             } label: {
               Color.clear.aspectRatio(1, contentMode: .fit)
                 .overlay { LocalPhoto(url: url, thumbnail: true) }
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
             }.buttonStyle(Press()).accessibilityLabel("Open photo")
           }
-        }.padding(.horizontal, 20).padding(.top, 12)
-        Text("On this iPhone only").font(.footnote).foregroundStyle(.secondary).padding()
+        }.padding(.horizontal, 20).padding(.top, 22)
+
       }
     }
     .onAppear { reload() }

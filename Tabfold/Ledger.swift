@@ -22,6 +22,7 @@ struct Entry: Codable, Identifiable, Equatable {
   var date = Date().timeIntervalSince1970
   var author: String
   var agent = false
+  var recordedAt: Double?
   var when: Date { Date(timeIntervalSince1970: date) }
 
   static func divide(_ cents: Int, among people: [String]) -> [String: Int] {
@@ -49,7 +50,7 @@ struct Group: Codable, Identifiable {
     "house.fill", "beach.umbrella.fill", "tram.fill", "wineglass.fill", "airplane", "tent.fill",
     "snowflake", "cart.fill", "mountain.2.fill", "birthday.cake.fill", "sun.max.fill", "flame.fill",
     "gift.fill", "car.fill", "fork.knife", "soccerball", "guitars.fill", "sailboat.fill",
-    "leaf.fill", "map.fill", "water.waves", "bicycle", "backpack.fill", "heart.fill", "star.fill"
+    "leaf.fill", "map.fill", "water.waves", "bicycle", "backpack.fill", "heart.fill", "star.fill",
   ]
   var symbol: String {
     if let icon, Self.icons.contains(icon) { return icon }
