@@ -33,7 +33,9 @@ class LedgerTest(unittest.TestCase):
         return r.json()
 
     def test_retries_and_history(self):
-        self.send(self.owner)
+        stamp = self.send(self.owner, recordedAt=5)["entries"][0]["recordedAt"]
+        self.assertGreater(stamp, 5)
+        self.assertEqual(self.send(self.owner)["entries"][0]["recordedAt"], stamp)
         self.assertEqual(len(self.send(self.owner)["entries"]), 1)
         self.send(self.owner, 409, title="Another")
         correction = dict(id=str(uuid4()), replaces=self.bill["id"], title="Brunch")

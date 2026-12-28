@@ -33,6 +33,7 @@ class Entry(Strict):
     date: float = Field(ge=0, le=253402300799)
     author: str = ""
     agent: bool = False
+    recordedAt: float | None = Field(default=None, ge=0, le=253402300799)
 
 
 class Group(Strict):
@@ -168,7 +169,9 @@ def append(entry: Entry, authorization: str = Header("")):
         entries = g["entries"]
         previous = {e["id"]: e for e in entries}
         if entry.id in previous:
-            check(previous[entry.id] == entry.model_dump(), "Request ID already used.", 409)
+            saved = Entry.model_validate(previous[entry.id])
+            entry.recordedAt = saved.recordedAt
+            check(saved == entry, "Request ID already used.", 409)
             return g
         check(len(entries) < 100000 and entry.date <= time() + 86400)
         validate(entry, set(g["people"]), previous, {e.get("replaces") for e in entries})
@@ -185,6 +188,7 @@ def append(entry: Entry, authorization: str = Header("")):
                     balance[e["recipient"]] -= e["amount"]
             check(entry.amount <= min(-balance[entry.payer], balance[entry.recipient]),
                   "Balances have changed. Check the group first.", 409)
+        entry.recordedAt = time()
         entries.append(entry.model_dump())
         db.execute("UPDATE books SET body=? WHERE id=?", (json.dumps(g), g["id"]))
         return g
