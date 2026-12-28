@@ -16,11 +16,13 @@ Open **Tabfold.xcodeproj** in Xcode and run the **Tabfold** scheme on an iPhone 
 - **Groups** opens first. Tap + to create a group, choose its emoji, and add friends. New groups default to CAD. Tap any group card to open its ledger. Use the group menu to edit the name or icon, add people to a local group, archive it, or open its full history.
 - **Expenses** shows each day's bills and payments. My expenses is your share of bills less your share of income, regardless of who paid. Equal splits assign spare cents in roster order. Exact splits must match the bill total.
 - **Add expense** supports bills, income and transfers. Income reduces net spending and credits each participant's share against the person who received the funds. A transfer records money already sent between two members and leaves spending unchanged. When entering a foreign amount, also enter the amount actually charged in the group currency. Exports keep both values. Receipt photos stay in the group album on this phone.
-- **Balances** shows how much each person owes or is owed. Tap a person for their bills. Settle up records a payment that already happened. Tabfold never moves money. The Requests tab summarizes active groups separately by currency.
+- **Balances** shows how much each person owes or is owed. Tap a person for their bills. Tap the summary or **View reimbursements** for your own suggested payments and everyone else's. **Mark as paid** records a payment after confirmation. The share actions send a plain-text suggestion or list, with no access keys. Use the group's **Invitations** menu to give another phone access. Tabfold never moves money.
 - **Photos** keeps a private album on this device for each group. Select pictures using the system picker. Tabfold saves smaller JPEG copies. Removing a copy leaves your camera roll intact. Photos stay out of sync and agent tools.
 - **History** opens the selected group's original ledger. Entries are numbered in the order they were added. Search, filter, or reverse the list. Tap a record to see its original split, author, edit links and balances immediately after that event. Tap the group name to reopen its page.
 - **Profile** holds group invitations and agent connections. There is no settings screen.
 - **Shortcuts** offers “Add an expense” for a bill you paid. Enter a unique group name, a description and a decimal amount. Review the equal split before confirming.
+
+The bottom bar contains Groups, History and Profile. Only committed page changes trigger tab haptics. The app covers the group and any open sheets with a blue Tabfold screen when iOS makes its scene inactive. This protects the app switcher preview. It does not require a passcode to return to the app.
 
 Local groups work without an account or a network. Personal data stays in the app container unless you share it or use a connected service. Removing the app can erase local history. Keep a separate backup.
 
@@ -92,7 +94,7 @@ xcrun swiftc Tabfold/Ledger.swift Tabfold/Timeline.swift Tests/LedgerTests.swift
 
 ## Typography
 
-[Montserrat](https://github.com/JulietaUla/Montserrat) is distributed under the [SIL Open Font License](Tabfold/Fonts/OFL.txt). The expense sheet uses the standard and rounded iOS system fonts. Icons use system emoji and SF Symbols.
+[Montserrat](https://github.com/JulietaUla/Montserrat) is distributed under the [SIL Open Font License](Tabfold/Fonts/OFL.txt). Only the wordmark and tab monogram use Montserrat. The interface uses the standard and rounded iOS system fonts with Dynamic Type. Icons use system emoji and SF Symbols.
 
 ## Before a public launch
 

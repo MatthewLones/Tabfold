@@ -13,14 +13,21 @@ enum Style {
 }
 
 extension Font {
-  enum Face: String {
-    case regular = "Regular"
-    case medium = "Medium"
-    case semibold = "SemiBold"
-    case bold = "Bold"
-  }
-  static func face(_ size: CGFloat, _ weight: Face = .medium) -> Font {
-    .custom("Montserrat-" + weight.rawValue, size: size, relativeTo: .body)
+  static func face(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
+    let style: TextStyle
+    switch size {
+    case ...11: style = .caption2
+    case 12: style = .caption
+    case 13: style = .footnote
+    case 14: style = .subheadline
+    case 15...16: style = .callout
+    case 17: style = .body
+    case 18...20: style = .title3
+    case 21...24: style = .title2
+    case 25...30: style = .title
+    default: style = .largeTitle
+    }
+    return .system(style, weight: weight)
   }
 }
 

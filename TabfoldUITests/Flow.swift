@@ -9,6 +9,47 @@ final class Flow: XCTestCase {
     add(image)
   }
 
+  func testDockAndReimbursements() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-uiTesting", "-debtDemo"]
+    app.launch()
+    let groups = app.buttons["tab.groups"]
+    XCTAssertTrue(groups.waitForExistence(timeout: 20))
+    XCTAssertTrue(groups.isSelected)
+    XCTAssertFalse(app.buttons["tab.balances"].exists)
+    for tab in ["tab.history", "tab.profile"] {
+      let button = app.buttons[tab]
+      let point = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86))
+      point.press(
+        forDuration: 0.03, thenDragTo: point.withOffset(CGVector(dx: 0, dy: -200)),
+        withVelocity: .fast, thenHoldForDuration: 0)
+      XCTAssertTrue(groups.isSelected)
+      button.swipeUp()
+      XCTAssertTrue(groups.isSelected, "Upward swipe changed the selected tab")
+    }
+    app.buttons["tab.profile"].tap()
+    XCTAssertTrue(app.buttons["tab.profile"].isSelected)
+    groups.tap()
+    app.buttons["group.Lisbon"].tap()
+    app.buttons["Balances"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["myReimbursements"].waitForExistence(timeout: 5))
+    app.buttons["myReimbursements"].tap()
+    XCTAssertTrue(app.staticTexts["Others"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons.matching(identifier: "Mark as paid").count > 1)
+    capture("Reimbursements")
+    XCUIDevice.shared.press(.home)
+    XCTAssertTrue(
+      app.wait(for: .runningBackground, timeout: 6) || app.state == .runningBackgroundSuspended)
+    app.activate()
+    XCTAssertTrue(app.buttons["closeReimbursements"].waitForExistence(timeout: 7))
+    app.buttons["closeReimbursements"].tap()
+    XCTAssertTrue(app.buttons["reimbursements"].waitForExistence(timeout: 5))
+    app.buttons["reimbursements"].tap()
+    XCTAssertTrue(app.staticTexts["Others"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Share with your friends"].exists)
+  }
+
   func testExpenseAndSettlement() {
     continueAfterFailure = false
     let app = XCUIApplication()
@@ -45,11 +86,11 @@ final class Flow: XCTestCase {
     XCTAssertTrue(ticket.waitForExistence(timeout: 6))
     app.buttons["Balances"].firstMatch.tap()
     app.buttons["reimbursements"].tap()
-    let pay = app.buttons.containing(NSPredicate(format: "label CONTAINS '→'")).firstMatch
+    let pay = app.buttons["Mark as paid"].firstMatch
     XCTAssertTrue(pay.waitForExistence(timeout: 4))
     pay.tap()
     app.alerts.buttons["Record payment"].tap()
-    XCTAssertTrue(app.staticTexts["Settle up"].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["closeReimbursements"].waitForNonExistence(timeout: 5))
     XCTAssertTrue(app.buttons["reimbursements"].waitForExistence(timeout: 5))
     app.buttons["Expenses"].firstMatch.tap()
     let record = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Reimbursement'"))

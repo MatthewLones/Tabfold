@@ -40,7 +40,7 @@ struct EntryRow: View {
           e.kind == .income ? "Received by " : e.recipient == nil ? "Paid by " : "Transferred by "
         ).font(.footnote)
           + Text(e.payer + (e.payer == g.me ? " (me)" : "")).font(.footnote.bold()))
-          .foregroundStyle(Style.muted).lineLimit(2).tracking(-0.2)
+          .foregroundStyle(Style.muted).lineLimit(2)
         if old {
           Text("Previous version").font(.caption).foregroundStyle(.secondary)
         } else if e.replaces != nil {
@@ -51,7 +51,7 @@ struct EntryRow: View {
       Text((e.kind == .income ? "+" : "") + g.money(e.amount)).foregroundStyle(
         e.kind == .income ? Style.mint : .white
       ).font(.system(.body, design: .rounded, weight: .bold))
-        .tracking(-0.3).lineLimit(1).minimumScaleFactor(0.65).layoutPriority(1)
+        .lineLimit(1).minimumScaleFactor(0.65).layoutPriority(1)
     }.padding(.horizontal, 19).padding(.vertical, 9).frame(minHeight: 62)
       .background(Style.sheet, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
       .opacity(old ? 0.68 : 1).contentShape(Rectangle())

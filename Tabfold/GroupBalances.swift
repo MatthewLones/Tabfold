@@ -42,7 +42,7 @@ struct GroupBalances: View {
             Badge(g.mine == 0 ? "paid" : "transfer", 50)
             VStack(alignment: .leading, spacing: 4) {
               Text(g.mine == 0 ? "You’re settled up" : "\(g.balanceLabel) \(g.money(abs(g.mine)))")
-                .font(.system(.body, design: .rounded, weight: .semibold)).tracking(-0.45)
+                .font(.body.weight(.semibold))
               if !payments.isEmpty {
                 Text(counterparties)
                   .font(.face(13)).foregroundStyle(Style.muted).lineLimit(2)
@@ -54,12 +54,13 @@ struct GroupBalances: View {
             }
           }.padding(.horizontal, 19).frame(minHeight: 73).background(
             Style.sheet, in: RoundedRectangle(cornerRadius: 26))
-        }.buttonStyle(Press()).disabled(g.archived || g.payments.isEmpty)
+        }.buttonStyle(Press()).disabled(g.archived || g.payments.isEmpty).accessibilityIdentifier(
+          "myReimbursements")
         if !g.archived && !g.payments.isEmpty {
           Button {
             settling = true
           } label: {
-            Text("View reimbursements").font(.face(14, .semibold)).foregroundStyle(Style.blue)
+            Text("View reimbursements").font(.footnote.bold()).foregroundStyle(Style.blue)
               .frame(maxWidth: .infinity, minHeight: 48).background(Style.sheet, in: Capsule())
           }.buttonStyle(Press()).accessibilityIdentifier("reimbursements")
         }
@@ -107,7 +108,7 @@ struct GroupBalances: View {
       Text(p + (p == g.me ? " (me)" : "")).font(.body).lineLimit(1)
       Spacer()
       Text((value > 0 ? "+" : "") + g.money(value)).font(
-        .system(.body, design: .rounded, weight: .semibold)
+        .system(.body, design: .rounded, weight: .bold)
       )
       .foregroundStyle(
         value > 0

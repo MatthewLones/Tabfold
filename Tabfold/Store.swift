@@ -110,6 +110,9 @@ final class Store {
         #if DEBUG
           groups = [.demo]
           if testing {
+            if ProcessInfo.processInfo.arguments.contains("-debtDemo") {
+              groups[0].me = "Mia"
+            }
             groups += [
               Group(
                 name: "Lake House", currency: "CAD", people: ["Sam", "Alex"], me: "Sam",
@@ -127,9 +130,7 @@ final class Store {
       warning = "Couldn’t open your ledger. The original file has been left untouched."
     }
   }
-  var initialSection = ""
-  func choose(_ g: Group, open: Bool = true, section: String = "Expenses") {
-    initialSection = section
+  func choose(_ g: Group, open: Bool = true) {
     selected = g.id
     if !ProcessInfo.processInfo.arguments.contains("-uiTesting") {
       UserDefaults.standard.set(selected, forKey: "selected")
@@ -170,12 +171,6 @@ final class Store {
     let admin = try Connection(code)
     let key: Connection.Key = try await admin.send("groups", JSONEncoder().encode(g))
     try await accept(Connection(admin.address + "#" + key.token), expected: g.id)
-  }
-  func refreshAll() async {
-    for group in groups where group.server != nil && !group.archived {
-      guard !Task.isCancelled else { return }
-      await refresh(group)
-    }
   }
   func refresh(_ group: Group? = nil) async {
     guard !busy, let g = group ?? current, let server = g.server else {

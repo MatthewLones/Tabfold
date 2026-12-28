@@ -4,7 +4,8 @@ import SwiftUI
 struct TabfoldApp: App {
   var body: some Scene {
     WindowGroup {
-      Root().environment(Store.shared).preferredColorScheme(.dark).tint(.white).font(.face(16))
+      Root().environment(Store.shared).preferredColorScheme(.dark).tint(.white).font(.body)
+        .background(PrivacyGuard().frame(width: 0, height: 0))
     }
   }
 }
@@ -19,7 +20,6 @@ struct Root: View {
       VStack(spacing: 0) {
         TabView(selection: $store.page) {
           Groups().tag(Page.groups)
-          AllBalances().tag(Page.balances)
           History().tag(Page.history)
           Profile().tag(Page.profile)
         }.tabViewStyle(.page(indexDisplayMode: .never))

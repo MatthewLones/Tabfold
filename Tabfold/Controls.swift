@@ -27,35 +27,53 @@ extension View {
 }
 
 enum Page: Int, CaseIterable {
-  case groups, balances, history, profile
-  var title: String { ["Groups", "Requests", "History", "Profile"][rawValue] }
+  case groups, history, profile
+  var title: String { ["Groups", "History", "Profile"][rawValue] }
   var icon: String {
-    ["person.2.fill", "dollarsign", "clock.arrow.circlepath", "person.crop.circle.fill"][rawValue]
+    ["person.2.fill", "clock.arrow.circlepath", "person.crop.circle.fill"][rawValue]
+  }
+}
+
+// The default button release tolerance can turn a short upward flick into a selection.
+// Only a completed tap should change pages. VoiceOver retains its default action.
+private struct TabTap: PrimitiveButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .gesture(
+        DragGesture(minimumDistance: 0, coordinateSpace: .global).onEnded { gesture in
+          let movement = gesture.translation
+          let prediction = gesture.predictedEndTranslation
+          guard abs(movement.height) < 6, abs(movement.width) < 10,
+            abs(prediction.height) < 18, abs(prediction.width) < 24
+          else { return }
+          configuration.trigger()
+        }
+      )
+      .accessibilityAction { configuration.trigger() }
   }
 }
 
 struct Dock: View {
   @Binding var selected: Page
   @Environment(\.accessibilityReduceMotion) var reduced
-  @GestureState private var target: Page?
-  private func page(_ x: CGFloat, slot: CGFloat) -> Page {
-    Page.allCases[min(3, max(0, Int(x / max(1, slot))))]
-  }
+  @Environment(\.scenePhase) var phase
   var body: some View {
     GeometryReader { bounds in
-      let slot = bounds.size.width / 4
+      let slot = bounds.size.width / CGFloat(Page.allCases.count)
       ZStack(alignment: .leading) {
         Capsule().fill(Color(white: 0.237)).frame(width: slot, height: 54)
-          .offset(x: CGFloat((target ?? selected).rawValue) * slot)
-          .animation(reduced ? nil : .snappy(duration: 0.17), value: target ?? selected)
+          .offset(x: CGFloat(selected.rawValue) * slot)
+          .animation(reduced ? nil : .snappy(duration: 0.17), value: selected)
         HStack(spacing: 0) {
           ForEach(Page.allCases, id: \.self) { tab in
             Button {
+              guard phase == .active, tab != selected else { return }
               selected = tab
             } label: {
               VStack(spacing: 2) {
                 if tab == .groups {
-                  Text("tf").font(.face(26, .bold)).tracking(-1.3).frame(height: 25)
+                  Text("tf").font(.custom("Montserrat-Bold", size: 26, relativeTo: .title2))
+                    .tracking(-1.3).frame(height: 25)
                 } else {
                   Image(systemName: tab.icon).font(.system(size: 21, weight: .medium)).frame(
                     height: 25)
@@ -63,23 +81,20 @@ struct Dock: View {
                 Text(tab.title).font(.face(10, .semibold)).minimumScaleFactor(0.68).lineLimit(1)
               }.frame(width: slot, height: 54).contentShape(Rectangle())
                 .foregroundStyle(
-                  (target ?? selected) == tab
+                  selected == tab
                     ? Color(red: 0.33, green: 0.70, blue: 1) : Color(white: 0.92))
-            }.buttonStyle(.plain).accessibilityIdentifier("tab.\(tab)").accessibilityLabel(
+            }.buttonStyle(TabTap()).accessibilityIdentifier("tab.\(tab)").accessibilityLabel(
               tab.title
             )
             .accessibilityAddTraits(tab == selected ? .isSelected : [])
           }
         }
       }
-      .contentShape(Capsule())
-      .highPriorityGesture(
-        DragGesture(minimumDistance: 0).updating($target) { touch, state, _ in
-          state = page(touch.location.x, slot: slot)
-        }.onEnded { selected = page($0.location.x, slot: slot) })
     }.frame(height: 54).padding(4).charcoalButton()
-      .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, -13)
-      .sensoryFeedback(.selection, trigger: target ?? selected)
+      .padding(.horizontal, 20).padding(.top, 8)
+      .sensoryFeedback(.selection, trigger: selected) { before, after in
+        phase == .active && before != after
+      }
   }
 }
 

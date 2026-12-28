@@ -41,24 +41,14 @@ struct IconPicker: View {
 struct GroupCard: View {
   @Environment(Store.self) private var store
   let g: Group
-  var balance = false
   var body: some View {
     Button {
-      store.choose(g, section: balance ? "Balances" : "Expenses")
+      store.choose(g)
     } label: {
       HStack(spacing: 14) {
         Badge(g.symbol, 54).accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 4) {
-          Text(g.name).font(.body.weight(.semibold)).lineLimit(2)
-          if balance {
-            Text(g.balanceLabel).foregroundStyle(Style.muted).font(.face(13))
-          }
-        }.frame(maxWidth: .infinity, alignment: .leading)
-        if balance {
-          Text(g.money(abs(g.mine))).font(.face(16, .bold)).lineLimit(1)
-            .minimumScaleFactor(0.6).foregroundStyle(
-              g.mine < 0 ? Style.debt : g.mine > 0 ? Style.blue : Style.muted)
-        }
+        Text(g.name).font(.body.weight(.semibold)).lineLimit(2)
+          .frame(maxWidth: .infinity, alignment: .leading)
         Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(
           .white.opacity(0.27))
       }.padding(.horizontal, 20).frame(minHeight: 91)
@@ -66,7 +56,7 @@ struct GroupCard: View {
         .contentShape(Rectangle())
     }.buttonStyle(Press()).accessibilityLabel(
       g.name + ", " + g.currency + ", " + g.balanceLabel + " " + g.money(abs(g.mine))
-    ).accessibilityIdentifier((balance ? "balance." : "group.") + g.name)
+    ).accessibilityIdentifier("group." + g.name)
   }
 }
 
@@ -77,7 +67,8 @@ struct Groups: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 8) {
-        Text("tabfold").font(.face(38, .bold)).tracking(-1.0)
+        Text("tabfold").font(.custom("Montserrat-Bold", size: 38, relativeTo: .largeTitle))
+          .tracking(-1.0)
           .accessibilityAddTraits(.isHeader)
           .padding(.top, 52).padding(.bottom, 1)
         ForEach(store.groups.filter { !$0.archived }) { g in GroupCard(g: g) }
@@ -106,42 +97,6 @@ struct Groups: View {
       }.sensoryFeedback(.impact(weight: .light), trigger: create) { _, active in active }
       .sheet(isPresented: $create) { NewGroup().sheetStyle() }
 
-  }
-}
-
-struct AllBalances: View {
-  @Environment(Store.self) var store
-  var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 12) {
-        Heading("Requests")
-        let active = store.groups.filter { !$0.archived }
-        if active.isEmpty {
-          ContentUnavailableView(
-            "No active groups", systemImage: "person.2",
-            description: Text("Create or restore a group to see balances."))
-        }
-        ForEach(Set(active.map(\.currency)).sorted(), id: \.self) { code in
-          let groups = active.filter { $0.currency == code }
-          if let g = groups.first {
-            HStack(spacing: 12) {
-              summary(
-                "You’re owed", g.money(groups.reduce(0) { $0 + max(0, $1.mine) }), code, Style.blue)
-              summary("You owe", g.money(groups.reduce(0) { $0 + max(0, -$1.mine) }), code, .orange)
-            }.padding(.vertical, 4)
-            ForEach(groups) { g in GroupCard(g: g, balance: true) }
-          }
-        }
-      }.padding(.horizontal, 20)
-    }.refreshable { await store.refreshAll() }
-  }
-  func summary(_ label: String, _ value: String, _ code: String, _ color: Color) -> some View {
-    VStack(alignment: .leading, spacing: 9) {
-      Text(label).foregroundStyle(.secondary).font(.subheadline)
-      Text(value).font(.system(size: 26, weight: .semibold, design: .rounded)).lineLimit(1)
-        .minimumScaleFactor(0.5).foregroundStyle(color)
-      Text(code).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-    }.plate()
   }
 }
 
@@ -210,10 +165,6 @@ struct GroupPage: View {
       case .photos:
         Album(group: g, picking: $photoPicker)
       }
-    }
-    .onAppear {
-      if store.initialSection == "Balances" { section = .balances }
-      store.initialSection = ""
     }
     .background(Style.ink.ignoresSafeArea())
     .toolbar(.visible, for: .navigationBar)
@@ -298,7 +249,7 @@ struct GroupPage: View {
     }
     .exportHistory(g, type: $exportType)
     .sheet(isPresented: $add) { ExpenseForm(group: g) }
-    .sheet(isPresented: $settling) { Settlement(group: g).sheetStyle() }
+    .sheet(isPresented: $settling) { Settlement(group: g) }
     .sheet(isPresented: $share) { Connections(group: g).sheetStyle() }
     .sheet(isPresented: $agent) { Connections(group: g, agentOnly: true).sheetStyle() }
     .sheet(isPresented: $edit) { EditGroup(group: g).sheetStyle() }
@@ -335,7 +286,7 @@ struct GroupPage: View {
   }
   func total(_ title: String, _ value: Int) -> some View {
     VStack(spacing: 2) {
-      Text(title).foregroundStyle(Style.muted).font(.system(.caption, design: .rounded))
+      Text(title).foregroundStyle(Style.muted).font(.caption)
       Text(g.money(value)).font(.system(.body, design: .rounded, weight: .bold)).lineLimit(1)
         .minimumScaleFactor(0.55)
     }.frame(maxWidth: .infinity)
