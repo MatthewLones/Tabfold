@@ -15,9 +15,8 @@ struct Press: ButtonStyle {
 
 extension View {
   func primarySurface() -> some View {
-    background(Color(red: 0.28, green: 0.59, blue: 0.96), in: Capsule())
-      .overlay(Capsule().strokeBorder(Color.cyan.opacity(0.6), lineWidth: 0.8)).contentShape(
-        Capsule())
+    let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+    return background(Style.primary, in: shape).contentShape(shape)
   }
   func charcoalButton(prominent: Bool = false, radius: CGFloat = 100) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -61,7 +60,7 @@ struct Dock: View {
     GeometryReader { bounds in
       let slot = bounds.size.width / CGFloat(Page.allCases.count)
       ZStack(alignment: .leading) {
-        Capsule().fill(Color(white: 0.237)).frame(width: slot, height: 54)
+        RoundedRectangle(cornerRadius: 17).fill(Style.primary.opacity(0.20)).frame(width: slot, height: 54)
           .offset(x: CGFloat(selected.rawValue) * slot)
           .animation(reduced ? nil : .snappy(duration: 0.17), value: selected)
         HStack(spacing: 0) {
@@ -73,11 +72,11 @@ struct Dock: View {
               VStack(spacing: 2) {
                 Image(systemName: tab.icon).font(.system(size: 21, weight: .medium))
                   .frame(height: 25)
-                Text(tab.title).font(.face(10, .semibold)).minimumScaleFactor(0.68).lineLimit(1)
+                Text(tab.title).font(.face(11, .semibold)).minimumScaleFactor(0.68).lineLimit(1)
               }.frame(width: slot, height: 54).contentShape(Rectangle())
                 .foregroundStyle(
                   selected == tab
-                    ? Color(red: 0.33, green: 0.70, blue: 1) : Color(white: 0.92))
+                    ? Style.blue : Style.muted)
             }.buttonStyle(TabTap()).accessibilityIdentifier("tab.\(tab)").accessibilityLabel(
               tab.title
             )
@@ -85,7 +84,9 @@ struct Dock: View {
           }
         }
       }
-    }.frame(height: 54).padding(4).charcoalButton()
+    }.frame(height: 54).padding(5)
+      .background(Style.sheet, in: RoundedRectangle(cornerRadius: 22))
+      .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.07)))
       .padding(.horizontal, 20).padding(.top, 8)
       .sensoryFeedback(.selection, trigger: selected) { before, after in
         phase == .active && before != after
@@ -112,7 +113,7 @@ struct Profile: View {
           }.plate()
         }
         Action("Join a group", "link", light: false) { joining = true }
-        if !store.groups.isEmpty {
+        if store.groups.contains(where: { !$0.archived }) {
           Text("Agent connections").font(.face(17, .semibold)).padding(.top, 10)
           ForEach(store.groups.filter { !$0.archived }) { group in
             Button {
@@ -131,6 +132,10 @@ struct Profile: View {
             }.buttonStyle(Press())
           }
         }
+        Link("Privacy policy", destination: URL(string: "https://github.com/MatthewLones/Tabfold/blob/main/PRIVACY.md")!)
+          .font(.face(16, .medium)).foregroundStyle(Style.blue)
+          .frame(maxWidth: .infinity, minHeight: 48)
+          .accessibilityHint("Opens GitHub")
       }.padding(.horizontal, 20)
     }.sheet(isPresented: $joining) { Join().sheetStyle() }
       .sheet(item: $connection) { g in

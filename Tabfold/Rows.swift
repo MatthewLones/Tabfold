@@ -24,14 +24,14 @@ struct EntryRow: View {
   }
   var body: some View {
     HStack(spacing: 10) {
-      Badge(symbol, 34).accessibilityHidden(true)
+      Badge(symbol, 25).frame(width: 38, height: 38)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 3) {
           Text(e.recipient == nil || e.kind == .transfer ? e.title : "Reimbursement").strikethrough(
             old
-          ).lineLimit(2).font(
-            .body
-          )
+          ).lineLimit(2).font(.face(16, .semibold))
           if e.agent {
             Image(systemName: "sparkles").foregroundStyle(Style.blue).accessibilityLabel("Agent")
           }
@@ -39,7 +39,7 @@ struct EntryRow: View {
         (Text(
           e.kind == .income ? "Received by " : e.recipient == nil ? "Paid by " : "Transferred by "
         ).font(.footnote)
-          + Text(e.payer + (e.payer == g.me ? " (me)" : "")).font(.footnote.bold()))
+          + Text(e.payer + (e.payer == g.me ? " (me)" : "")).font(.footnote))
           .foregroundStyle(Style.muted).lineLimit(2)
         if old {
           Text("Previous version").font(.caption).foregroundStyle(.secondary)
@@ -52,8 +52,8 @@ struct EntryRow: View {
         e.kind == .income ? Style.mint : .white
       ).font(.system(.body, design: .rounded, weight: .bold))
         .lineLimit(1).minimumScaleFactor(0.65).layoutPriority(1)
-    }.padding(.horizontal, 19).padding(.vertical, 9).frame(minHeight: 62)
-      .background(Style.sheet, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
+    }.padding(.horizontal, 14).padding(.vertical, 11).frame(minHeight: 66)
+      .background(Style.sheet, in: RoundedRectangle(cornerRadius: 17))
       .opacity(old ? 0.68 : 1).contentShape(Rectangle())
   }
 }
@@ -86,17 +86,21 @@ struct Timeline: View {
       }
       ForEach(order, id: \.self) { date in
         Text(date.formatted(.dateTime.month(.abbreviated).day().year()))
-          .font(.system(.body, design: .rounded, weight: .semibold)).padding(
-            .top, date == order.first ? 11 : 25
-          )
-          .padding(.bottom, 3)
-        ForEach(days[date] ?? []) { e in
-          Button {
-            detail = e
-          } label: {
-            EntryRow(g: g, e: e, old: old.contains(e.id))
-          }.buttonStyle(Press())
-        }
+          .font(.face(13, .semibold)).foregroundStyle(Style.muted)
+          .padding(.top, date == order.first ? 16 : 12).padding(.bottom, 2)
+        VStack(spacing: 0) {
+          let entries = days[date] ?? []
+          ForEach(entries) { e in
+            if e.id != entries.first?.id {
+              Rectangle().fill(.white.opacity(0.09)).frame(height: 1).padding(.leading, 62)
+            }
+            Button {
+              detail = e
+            } label: {
+              EntryRow(g: g, e: e)
+            }.buttonStyle(Press())
+          }
+        }.background(Style.sheet, in: RoundedRectangle(cornerRadius: 17))
       }
     }.padding(.bottom, 14)
       .sheet(item: $detail) { entry in EntryDetail(group: g, entry: entry).sheetStyle() }

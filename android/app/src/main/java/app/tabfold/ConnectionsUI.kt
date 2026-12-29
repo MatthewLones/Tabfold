@@ -1,5 +1,6 @@
 package app.tabfold
 
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -46,6 +47,16 @@ fun MainActivity.profile(body: LinearLayout) {
         card.put(label("›", 25, 600, MUTED), WRAP, left = 10)
         body.put(card, top = 15)
     }
+    body.put(label("Privacy policy", 16, 500, BLUE, true).apply {
+        tap {
+            val policy = Uri.parse("https://github.com/MatthewLones/Tabfold/blob/main/PRIVACY.md")
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, policy))
+            } catch (_: ActivityNotFoundException) {
+                toast("See PRIVACY.md at github.com/MatthewLones/Tabfold.")
+            }
+        }
+    }, h = 48, top = 15)
 }
 
 private fun MainActivity.codeField(hint: String) = input(hint).apply {
@@ -155,10 +166,10 @@ fun MainActivity.agents(g: Group) {
     val server = g.server ?: return shareGroup(g)
     sheet("Agent access") { body, dialog ->
         body.put(label(g.name, 18, 600), top = 15)
-        body.put(label("An agent can read everyone’s entries and add expenses as you in this group. It cannot settle, edit or invite. Get everyone’s permission first.",
+        body.put(label("Anyone with this key can read the group history and add expenses as you without another prompt. They can’t edit, settle up or invite people. A new key replaces your old one.",
             15, 400, MUTED), top = 12)
         val result = col()
-        body.put(button("Create agent key", true) {
+        fun createKey() {
             result.removeAllViews()
             task({ issue(g, g.me, agent = true) }) { code ->
                 if (dialog.isShowing) {
@@ -176,6 +187,14 @@ fun MainActivity.agents(g: Group) {
                     privateShare(result, code)
                 }
             }
+        }
+        body.put(button("Create agent key", true) {
+            secure(AlertDialog.Builder(this)
+                .setTitle("Allow AI access to ${g.name}?")
+                .setMessage("Sharing this key lets a third-party AI provider read names, balances and all past and future entries. It can add expenses as you. Revoking access won’t erase copies it kept. By continuing, you confirm everyone agrees.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Allow access") { _, _ -> createKey() }
+                .create())
         }, top = 15)
         body.put(button("Revoke agent access") {
             result.removeAllViews()

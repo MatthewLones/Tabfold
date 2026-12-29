@@ -1,13 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-extension View {
-  fileprivate func billField() -> some View {
-    self.frame(maxWidth: .infinity, minHeight: 54)
-      .background(Color(red: 0.172, green: 0.172, blue: 0.18), in: Capsule()).contentShape(
-        Capsule())
-  }
-}
+private let formPanel = Color(red: 30 / 255.0, green: 40 / 255.0, blue: 60 / 255.0)
 
 struct ExpenseForm: View {
   let group: Group
@@ -37,8 +31,8 @@ struct ExpenseForm: View {
   @State private var receipt: Data?
   @State private var saving = false
   @State private var importing = false
-  private let heading = Font.system(.body, design: .rounded, weight: .semibold)
-  private let muted = Color(white: 0.60)
+  private let heading = Font.face(16, .semibold)
+  private let muted = Style.muted
 
   init(group: Group, prior: Entry? = nil) {
     self.group = group
@@ -82,16 +76,32 @@ struct ExpenseForm: View {
   private var saveTitle: String {
     prior == nil ? "Save " + kind.rawValue.lowercased() : "Save correction"
   }
-  private var chevrons: some View {
-    Image(systemName: "chevron.up.chevron.down").font(.system(size: 14, weight: .semibold))
-      .foregroundStyle(Color(white: 0.40))
+  private var chevron: some View {
+    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+      .foregroundStyle(Style.blue)
   }
-  private func label(_ text: String) -> some View {
-    Text(text).font(heading).frame(minHeight: 21).padding(.leading, 20)
+  private var entryTypes: some View {
+    HStack(spacing: 4) {
+      ForEach(Entry.Kind.allCases.filter {
+        $0 != .transfer || (prior == nil && group.people.count > 1)
+      }, id: \.self) { type in
+        Button {
+          kind = type
+        } label: {
+          Text(type.rawValue).font(.face(14, .semibold))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .foregroundStyle(type == kind ? Color.white : muted)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(type == kind ? Style.field : Color.clear, in: RoundedRectangle(cornerRadius: 13))
+            .contentShape(Rectangle())
+        }.buttonStyle(Press()).accessibilityAddTraits(type == kind ? .isSelected : [])
+      }
+    }.padding(4).background(Style.ink, in: RoundedRectangle(cornerRadius: 17))
   }
   private var header: some View {
     ZStack {
-      Text(title).font(.body.weight(.semibold)).accessibilityAddTraits(.isHeader)
+      Text(title).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.horizontal, 48).accessibilityAddTraits(.isHeader)
       HStack {
         Button {
           dismiss()
@@ -101,48 +111,33 @@ struct ExpenseForm: View {
         }.accessibilityLabel("Close")
         Spacer()
       }
-    }.padding(.top, 20).padding(.bottom, 29)
+    }.padding(.top, 20).padding(.bottom, 14)
   }
   var body: some View {
     VStack(spacing: 0) {
       header.padding(.horizontal, 20)
       ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          Picker("Entry type", selection: $kind) {
-            ForEach(
-              Entry.Kind.allCases.filter {
-                $0 != .transfer || (prior == nil && group.people.count > 1)
-              }, id: \.self
-            ) {
-              type in
-              Text(type.rawValue).tag(type)
-            }
-          }.pickerStyle(.segmented)
-          label("Title").padding(.top, 32.5)
-          titleFields.padding(.top, 6)
-          label("Amount").padding(.top, 25)
-          amountFields.padding(.top, 6)
-          HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+          entryTypes
+          amountFields
+          titleFields
+          HStack(spacing: 10) {
             personField(
               kind == .income ? "Received by" : kind == .transfer ? "From" : "Paid by",
               selection: $payer, choices: group.people)
             dateField
-          }.padding(.top, 35)
+          }
           if kind == .transfer {
             personField("To", selection: $recipient, choices: group.people.filter { $0 != payer })
-              .padding(.top, 32)
           } else {
-            split.padding(.top, 32)
+            split
           }
-          if !error.isEmpty { Text(error).foregroundStyle(.orange).padding(.top, 12) }
-          if !valid { saveButton.padding(.top, 20) }
+          if !error.isEmpty { Text(error).foregroundStyle(Style.debt) }
         }.padding(.horizontal, 20).padding(.bottom, 16)
       }.scrollDismissesKeyboard(.interactively)
     }.font(.body).foregroundStyle(.white)
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        if valid {
-          saveButton.padding(.horizontal, 20).padding(.vertical, 6).background(Style.sheet)
-        }
+        saveButton.padding(.horizontal, 20).padding(.vertical, 8).background(Style.sheet)
       }
       .sensoryFeedback(.selection, trigger: kind)
       .sensoryFeedback(.selection, trigger: included)
@@ -194,28 +189,29 @@ struct ExpenseForm: View {
       .presentationDragIndicator(.hidden).preferredColorScheme(.dark)
   }
   private var titleFields: some View {
-    HStack(spacing: 8) {
-      TextField(kind == .transfer ? "Transfer" : "E.g. Drinks", text: $name)
-        .accessibilityIdentifier("description").padding(.horizontal, 20).billField()
+    HStack(spacing: 6) {
       Button {
         icons = true
       } label: {
         ZStack {
           if let icon {
-            Badge(icon, 27)
+            Badge(icon, 25)
           } else {
-            Image(systemName: "face.smiling").font(.system(size: 18))
+            Image(systemName: "face.smiling").font(.system(size: 20)).foregroundStyle(Style.blue)
           }
-        }.frame(width: 54, height: 54).background(Color(white: 0.175), in: Circle())
+        }.frame(width: 44, height: 48).contentShape(Rectangle())
       }.accessibilityLabel("Choose icon")
+      TextField(kind == .transfer ? "Transfer" : "E.g. Drinks", text: $name)
+        .accessibilityLabel("Title").accessibilityIdentifier("description")
       Button {
         source = true
       } label: {
         Image(systemName: receipt == nil ? "camera" : "checkmark.circle.fill")
-          .font(.system(size: 17)).foregroundStyle(receipt == nil ? Color.white : Style.blue)
-          .frame(width: 56, height: 54).background(Color(white: 0.175), in: Capsule())
+          .font(.system(size: 19)).foregroundStyle(receipt == nil ? Style.blue : Style.mint)
+          .frame(width: 44, height: 48).contentShape(Rectangle())
       }.accessibilityLabel("Receipt photo").disabled(importing)
-    }.buttonStyle(Press())
+    }.buttonStyle(Press()).padding(.horizontal, 6).frame(minHeight: 56)
+      .background(Style.field, in: RoundedRectangle(cornerRadius: 18))
   }
   private var iconPicker: some View {
     ScrollView {
@@ -239,129 +235,154 @@ struct ExpenseForm: View {
     }.presentationDetents([.medium, .large]).sheetStyle()
   }
   private var amountFields: some View {
-    VStack(spacing: 8) {
+    VStack(spacing: 6) {
+      HStack(spacing: 10) {
+        Text("Amount").font(.face(14, .semibold)).foregroundStyle(Style.blue)
+        Spacer(minLength: 0)
+        Text(group.name).font(.face(14)).foregroundStyle(muted).lineLimit(1)
+      }
       HStack(spacing: 8) {
+        TextField("Amount", text: $price, prompt: Text("0.00").foregroundColor(muted))
+          .keyboardType(.decimalPad)
+          .font(.system(size: amountSize, weight: .semibold).monospacedDigit())
+          .frame(minHeight: 54).accessibilityIdentifier("amount")
         Menu {
           Picker("Currency", selection: $currency) {
             ForEach(Group.locales.keys.sorted(), id: \.self) { Text($0).tag($0) }
           }
         } label: {
           HStack(spacing: 8) {
-            Text(
-              foreign
-                ? currency
-                : Locale(identifier: Group.locales[currency] ?? "en_CA").currencySymbol ?? currency
-            )
-            .font(heading).lineLimit(1).minimumScaleFactor(0.7)
-            chevrons
-          }.billField().frame(width: foreign ? 92 : 71)
+            Text(currency).font(.face(15, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            chevron
+          }.frame(width: 86).frame(minHeight: 44)
+            .background(Style.sheet, in: RoundedRectangle(cornerRadius: 14))
         }.accessibilityLabel("Currency, " + currency)
-        ZStack(alignment: .leading) {
-          if price.isEmpty {
-            (Text("0.")
-              + Text("00").font(.system(size: 11, weight: .semibold, design: .rounded))
-              .baselineOffset(5))
-              .font(heading).foregroundStyle(Color(white: 0.40)).accessibilityHidden(true)
-          }
-          TextField("", text: $price).keyboardType(.decimalPad).font(heading)
-            .accessibilityLabel("Amount").accessibilityIdentifier("amount")
-        }.padding(.horizontal, 16).billField()
       }
       if foreign {
         TextField("Equivalent in " + group.currency, text: $converted).keyboardType(.decimalPad)
-          .padding(.horizontal, 20).billField()
+          .padding(.horizontal, 14).frame(minHeight: 48)
+          .background(Style.sheet, in: RoundedRectangle(cornerRadius: 14))
       }
-    }
+    }.padding(.horizontal, 18).padding(.vertical, 15)
+      .background(formPanel, in: RoundedRectangle(cornerRadius: 21))
   }
+
+  private var amountSize: CGFloat {
+    price.count > 8 ? 22 : price.count > 6 ? 30 : 42
+  }
+
+  private func detail(_ title: String, _ value: String) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(title).font(.face(13, .medium)).foregroundStyle(muted)
+      HStack(spacing: 4) {
+        Text(value).font(.face(15, .semibold)).lineLimit(2).minimumScaleFactor(0.8)
+          .multilineTextAlignment(.leading)
+        Spacer(minLength: 0)
+        chevron
+      }
+    }.padding(.horizontal, 14).padding(.vertical, 10)
+      .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+      .background(Style.field, in: RoundedRectangle(cornerRadius: 18))
+      .contentShape(Rectangle())
+  }
+
   private func personField(_ text: String, selection: Binding<String>, choices: [String])
     -> some View
   {
-    VStack(alignment: .leading, spacing: 6) {
-      label(text)
-      Menu {
-        Picker(text, selection: selection) {
-          ForEach(choices, id: \.self) { who in Text(display(who)).tag(who) }
-        }
-      } label: {
-        HStack(spacing: 6) {
-          Text(display(selection.wrappedValue)).lineLimit(1).minimumScaleFactor(0.72)
-          Spacer(minLength: 0)
-          chevrons
-        }.padding(.horizontal, 20).billField()
-      }.accessibilityLabel(text + ", " + selection.wrappedValue)
-    }
+    Menu {
+      Picker(text, selection: selection) {
+        ForEach(choices, id: \.self) { who in Text(display(who)).tag(who) }
+      }
+    } label: {
+      detail(text, display(selection.wrappedValue))
+    }.accessibilityLabel(text + ", " + selection.wrappedValue)
   }
+
   private func display(_ person: String) -> String { person + (person == group.me ? " (Me)" : "") }
+
   private var dateField: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      label("When").padding(.leading, -12)
-      Button {
-        calendar = true
-      } label: {
-        HStack(spacing: 6) {
-          Text(date.formatted(.dateTime.month(.abbreviated).day().year())).lineLimit(1)
-            .minimumScaleFactor(0.72)
-          chevrons
-        }.padding(.horizontal, 12).billField()
-      }.buttonStyle(Press())
-    }.frame(idealWidth: 164, maxWidth: 164)
+    Button {
+      calendar = true
+    } label: {
+      detail("When", date.formatted(.dateTime.month(.abbreviated).day().year()))
+    }.buttonStyle(Press())
   }
+
   private var split: some View {
     let parts = shares
-    let names = group.people.sorted()
-    return VStack(spacing: 6) {
-      HStack {
-        label("Split")
-        Spacer()
+    let names = group.people.sorted { $0.lowercased() < $1.lowercased() }
+    let remainder = total - parts.values.filter { $0 > 0 }.reduce(0, +)
+    let incomplete = remainder == 0 && parts.values.contains(-1)
+    return VStack(spacing: 4) {
+      HStack(spacing: 8) {
+        Text("Split").font(.face(18, .semibold))
+        Text("\(members.count)/\(names.count)").font(.face(13, .medium)).foregroundStyle(muted)
+        Spacer(minLength: 0)
         Menu {
           Picker("Split", selection: $custom) {
             Text("Equally").tag(false)
             Text("Exact amounts").tag(true)
           }
         } label: {
-          HStack(spacing: 7) {
-            Text(custom ? "Exact amounts" : "Equally").foregroundStyle(muted)
-            chevrons
-          }
-        }.padding(.trailing, 16)
-      }.frame(minHeight: 22)
+          HStack(spacing: 6) {
+            Text(custom ? "Exact amounts" : "Equally").font(.face(15, .semibold))
+            chevron
+          }.foregroundStyle(Style.blue).frame(minHeight: 44)
+        }
+      }
+      if members.isEmpty {
+        Text("Select at least one person").font(.face(14, .medium))
+          .foregroundStyle(Style.debt).frame(maxWidth: .infinity, alignment: .trailing)
+      } else if custom {
+        Text(incomplete ? "Enter each selected share" :
+          group.money(abs(remainder)) + (remainder < 0 ? " over" : " remaining"))
+          .font(.face(14, .medium))
+          .foregroundStyle(remainder < 0 ? Style.debt : remainder == 0 && !incomplete ? Style.mint : muted)
+          .frame(maxWidth: .infinity, alignment: .trailing).padding(.bottom, 4)
+      }
       VStack(spacing: 0) {
         ForEach(names, id: \.self) { who in
-          HStack(spacing: 10) {
-            Button {
-              if included.contains(who) { included.remove(who) } else { included.insert(who) }
-            } label: {
-              HStack(spacing: 17) {
-                Image(systemName: included.contains(who) ? "checkmark.circle.fill" : "circle")
-                  .symbolRenderingMode(.palette).foregroundStyle(
-                    .white, included.contains(who) ? Style.blue.gradient : muted.gradient
-                  )
-                  .font(.system(size: 22)).frame(width: 24)
-                Text(display(who)).lineLimit(2).multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                if !custom, let cents = parts[who] {
-                  Text(group.money(cents)).font(heading).lineLimit(1).minimumScaleFactor(0.7)
-                }
-              }.frame(minHeight: 53).contentShape(Rectangle())
-            }.buttonStyle(Press()).accessibilityAddTraits(included.contains(who) ? .isSelected : [])
-            if custom && included.contains(who) {
-              TextField(
-                "0.00", text: Binding(get: { amounts[who] ?? "" }, set: { amounts[who] = $0 })
-              )
-              .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 106).font(
-                heading)
-            }
-          }
+          splitRow(who, cents: parts[who])
           if who != names.last { Color.white.opacity(0.09).frame(height: 1) }
         }
-      }.padding(.horizontal, 20).background(
-        Color(white: 0.175), in: RoundedRectangle(cornerRadius: 26))
-      if custom {
-        Text(group.money(total - parts.values.filter { $0 > 0 }.reduce(0, +)) + " remaining")
-          .foregroundStyle(muted)
+      }.padding(.horizontal, 14).background(Style.field, in: RoundedRectangle(cornerRadius: 18))
+    }
+  }
+
+  private func splitRow(_ who: String, cents: Int?) -> some View {
+    let on = included.contains(who)
+    return HStack(spacing: 10) {
+      Button {
+        if on { included.remove(who) } else { included.insert(who) }
+      } label: {
+        HStack(spacing: 12) {
+          RoundedRectangle(cornerRadius: 7).fill(on ? Style.blue : Style.sheet)
+            .frame(width: 22, height: 22)
+            .overlay {
+              if on {
+                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold))
+                  .foregroundStyle(Style.ink)
+              }
+            }
+          Text(display(who)).font(.face(16)).foregroundStyle(on ? Color.white : muted)
+            .lineLimit(2).multilineTextAlignment(.leading)
+          Spacer(minLength: 0)
+          if !custom || !on {
+            Text(on ? group.money(cents ?? 0) : "—").font(heading).lineLimit(1)
+              .minimumScaleFactor(0.7).foregroundStyle(on ? Color.white : muted)
+          }
+        }.frame(minHeight: 54).contentShape(Rectangle())
+      }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
+      if custom && on {
+        TextField("0.00", text: Binding(get: { amounts[who] ?? "" }, set: { amounts[who] = $0 }))
+          .keyboardType(.decimalPad).multilineTextAlignment(.trailing).font(heading)
+          .accessibilityLabel("Share for " + who + " in " + group.currency)
+          .padding(.horizontal, 10).frame(width: 106).frame(minHeight: 44)
+          .background(Style.sheet, in: RoundedRectangle(cornerRadius: 12))
       }
     }
   }
+
   private var saveButton: some View {
     Action(saveTitle, "checkmark") {
       saving = true

@@ -11,6 +11,14 @@ This native Kotlin client uses the same [ledger service](../README.md#sharing), 
 
 ## Try the app
 
+<p>
+  <img src="../Docs/Android/welcome.png" width="200" alt="Start the tour or join by invitation">
+  <img src="../Docs/Android/practice.png" width="200" alt="Interactive practice split">
+  <img src="../Docs/Android/correction.png" width="200" alt="History after correcting a bill">
+</p>
+
+Debug builds include the `src/debug/assets/replay-welcome` marker. They repeat the practice bill on each launch and return from the background. The release build omits the marker and remembers when you complete or skip the tour.
+
 Use Android 9 or later. Open this directory in Android Studio with Android SDK 36, build tools 36.0.0 and a compatible JDK. Run the app on a device or emulator. From this directory you can also run `./gradlew :app:assembleDebug` and install `app/build/outputs/apk/debug/app-debug.apk`. Keep the same signing key for updates. Uninstalling to change signing keys can erase local data.
 
 1. Choose **Create a group**. You can start with just your own name, in CAD by default.

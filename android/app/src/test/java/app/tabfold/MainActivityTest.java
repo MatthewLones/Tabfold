@@ -37,15 +37,30 @@ public class MainActivityTest {
     private ActivityController<MainActivity> controller;
     private View root;
 
+    @Test public void practiceBillIsTemporary() throws Exception {
+        controller.pause().stop().restart().start().resume();
+        ShadowLooper.idleMainLooper();
+        tap(sheet(), "Try a split");
+        tap(sheet(), "Mia");
+        assertNotNull(find(sheet(), "$24.00"));
+        tap(sheet(), "See the history");
+        assertNotNull(find(sheet(), "$21.00"));
+        tap(sheet(), "Create a group");
+        assertNotNull(first(sheet(), v -> v instanceof EditText field && "Group name".contentEquals(field.getHint())));
+        assertTrue(controller.get().getBooks().isEmpty());
+    }
+
     @Before public void launch() throws Exception {
         TestKeyStore.install();
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         root = controller.get().getWindow().getDecorView();
         await("Create a group");
+        assertNotNull(find(sheet(), "Try a split"));
         assertNotNull(find(root, "Edensplit"));
         assertNotNull(find(root, "Groups"));
         assertNull(first(root, v -> v instanceof android.widget.ImageView));
         assertNull(find(root, "Explore a sample"));
+        tap(sheet(), "Skip");
     }
 
     @After public void close() {

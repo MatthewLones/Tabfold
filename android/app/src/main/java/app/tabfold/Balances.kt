@@ -7,7 +7,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.graphics.Typeface
-import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import java.text.Collator
 import java.util.UUID
@@ -18,39 +18,38 @@ private fun Group.memberName(person: String) = if (person == me) "$person (me)" 
 
 fun MainActivity.balances(body: LinearLayout, g: Group) {
     val canSettle = !g.archived && g.payments.isNotEmpty()
-    val summary = row().apply {
-        background = shape(CARD, 26)
-        minimumHeight = dp(73)
-        setPadding(dp(18), dp(8), dp(18), dp(8))
+    val summary = col().apply {
+        background = shape(CARD, 20)
+        setPadding(dp(18), dp(18), dp(18), dp(18))
     }
-    val paid = g.mine == 0L
-    summary.put(label(glyph(if (paid) "paid" else "transfer"), 42, center = true), 50)
     val info = col()
-    val title = if (paid) "You’re settled up" else "${g.balanceLabel} ${g.money(abs(g.mine))}"
-    info.put(label(title, 17, 600))
+    val title = if (g.mine == 0L) "You’re settled up" else "${g.balanceLabel} ${g.money(abs(g.mine))}"
+    info.put(label("Your balance", 13, 500, MUTED))
+    info.put(label(title, if (title.length > 21) 20 else 25, 700, if (g.mine < 0) RED else MINT), top = 5)
     val own = g.payments.filter { it.involves(g.me) }
     if (own.isNotEmpty()) {
         val names = own.joinToString(", ") { if (g.mine > 0) it.payer else it.recipient.orEmpty() }
-        info.put(label((if (g.mine > 0) "From " else "To ") + names, 13, 400, MUTED).apply {
+        info.put(label((if (g.mine > 0) "From " else "To ") + names, 14, 400, MUTED).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
-        }, top = 4)
+        }, top = 5)
     }
-    summary.put(info, 0, weight = 1f, left = 14)
+    summary.put(info)
     if (canSettle) {
-        summary.put(label("›", 23, 600, MUTED), WRAP, left = 8)
-        summary.tap { reimbursements(g) }
-    }
-    body.put(summary, top = 26)
-    if (canSettle) {
-        body.put(label("View reimbursements", 14, 700, BLUE, true).apply {
-            background = shape(CARD)
+        info.tap { reimbursements(g) }
+        summary.put(row().apply {
+            background = shape(0x1f83aeff, 13)
+            minimumHeight = dp(46)
+            setPadding(dp(14), 0, dp(14), 0)
+            put(label("View reimbursements", 15, 600, BLUE), 0, weight = 1f)
+            put(label("→", 20, 600, BLUE), WRAP)
             tap { reimbursements(g) }
-        }, h = 48, top = 6)
+        }, top = 14)
     }
+    body.put(summary, top = 18)
 
     val heading = row()
-    heading.put(label("Balances", 17, 600), 0, weight = 1f)
+    heading.put(label("Everyone", 17, 600), 0, weight = 1f)
     heading.put(label(if (byBalance) "abc" else "↑↓", if (byBalance) 16 else 20, 600, BLUE, true).apply {
         contentDescription = if (byBalance) "Sort by name" else "Sort by balance"
         tap {
@@ -58,39 +57,47 @@ fun MainActivity.balances(body: LinearLayout, g: Group) {
             render(keep = true)
         }
     }, 44, 44)
-    body.put(heading, top = 22)
+    body.put(heading, top = 12)
 
     val names = Collator.getInstance().apply { strength = Collator.SECONDARY }
     val roster = g.people.sortedWith { a, b ->
         val order = if (byBalance) g.balances.getValue(b).compareTo(g.balances.getValue(a)) else 0
         if (order != 0) order else names.compare(a, b)
     }
+    val peak = maxOf(1L, g.balances.values.maxOfOrNull { abs(it) } ?: 0L)
+    val members = col().apply { background = shape(CARD, 20) }
     for (person in roster) {
         val value = g.balances.getValue(person)
         val card = row().apply {
-            background = shape(CARD, 28)
-            setPadding(dp(15), dp(6), dp(18), dp(6))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             tap { memberBalances(g, person) }
         }
         val initials = person.split(' ').filter(String::isNotEmpty).take(2).joinToString("") {
             it.substring(0, it.offsetByCodePoints(0, 1))
         }.uppercase()
-        card.put(label(initials, 20, 700, 0xffbdbdbd.toInt(), true).apply {
-            background = shape(0xff505050.toInt())
-        }, 40, 40)
-        card.put(label(g.memberName(person)).apply {
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }, 0, weight = 1f, left = 8)
         val color = when {
             value < 0 -> RED
             value > 0 -> MINT
-            else -> 0xffb8b8b8.toInt()
+            else -> MUTED
         }
+        card.put(label(initials, 14, 700, color, true).apply {
+            background = shape((color and 0x00ffffff) or 0x1f000000)
+        }, 38, 38)
+        val line = row()
+        line.put(label(g.memberName(person),16,500).apply {
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }, 0, weight = 1f)
         val amount = (if (value > 0L) "+" else "") + g.money(value)
-        card.put(label(amount, if (amount.length > 12) 14 else 17, 700, color), WRAP, left = 6)
-        body.put(card, top = 6)
+        line.put(label(amount, if (amount.length > 12) 14 else 17, 700, color), WRAP, left = 6)
+        card.put(col().apply {
+            put(line)
+            put(ledgerBar(abs(value).toDouble() / peak, color), h = 6, top = 8)
+        }, 0, weight = 1f, left = 10)
+        if (members.childCount > 0) members.put(View(this).apply { setBackgroundColor(0x17ffffff) }, h = 1, left = 62)
+        members.put(card)
     }
+    body.put(members)
 }
 
 private fun MainActivity.memberBalances(g: Group, person: String) {
@@ -107,17 +114,9 @@ private fun Group.summary(item: Entry) =
 
 private fun MainActivity.reimbursements(g: Group) {
     val (own, others) = g.payments.partition { it.involves(g.me) }
-    sheet("Reimbursement") { body, dialog ->
-        body.put(label(g.balanceLabel, 17, 500, WHITE, true), top = 12)
-        val badge = label(g.money(abs(g.mine)), 22, 700, WHITE, true).apply {
-            background = shape(if (g.mine < 0) RED else MINT)
-            setPadding(dp(10), dp(2), dp(10), dp(2))
-        }
-        body.put(row().apply {
-            gravity = Gravity.CENTER
-            put(badge, WRAP)
-            setPadding(0, 0, 0, dp(23))
-        }, top = 6)
+    sheet("Reimbursements") { body, dialog ->
+        body.put(label(g.balanceLabel, 14, 500, MUTED), top = 12)
+        body.put(label(g.money(abs(g.mine)), 28, 700, if (g.mine < 0) RED else MINT), top = 5)
         fun add(item: Entry) {
             // Keep the ID stable if a response gets lost and the same payment is retried.
             var attempt: Entry? = null
@@ -134,7 +133,7 @@ private fun MainActivity.reimbursements(g: Group) {
                     }
                 }
             }
-            body.put(card, top = 6)
+            body.put(card, top = 10)
         }
         own.forEach(::add)
         if (others.isNotEmpty()) {
@@ -149,8 +148,8 @@ private fun MainActivity.reimbursements(g: Group) {
 
 private fun MainActivity.paymentCard(g: Group, item: Entry, markPaid: () -> Unit): LinearLayout {
     val card = col().apply {
-        background = shape(FIELD, 26)
-        setPadding(dp(15), dp(15), dp(15), dp(7))
+        background = shape(FIELD, 18)
+        setPadding(dp(16), dp(16), dp(16), dp(16))
     }
     val from = g.memberName(item.payer)
     val to = g.memberName(item.recipient.orEmpty())
@@ -161,18 +160,17 @@ private fun MainActivity.paymentCard(g: Group, item: Entry, markPaid: () -> Unit
         setSpan(ForegroundColorSpan(MUTED), from.length, length - to.length, style)
         setSpan(RelativeSizeSpan(0.8f), from.length, length - to.length, style)
     }
-    card.put(label("", 17, center = true).apply { text = title })
-    card.put(label(g.money(item.amount), 22, 700, WHITE, true), top = 8)
+    card.put(label("", 17).apply { text = title })
+    card.put(label(g.money(item.amount), 22, 700, WHITE), top = 8)
     val actions = row()
     fun action(text: String, primary: Boolean, onClick: () -> Unit) {
         val area = col().apply {
-            setPadding(0, dp(9), 0, dp(9))
             tap(onClick)
             contentDescription = text + ". " + g.summary(item)
         }
         area.put(label(text, 13, 700, if (primary) WHITE else BLUE, true).apply {
-            background = shape(if (primary) PRIMARY else 0xff383838.toInt(), 8)
-            minimumHeight = dp(28)
+            background = shape(if (primary) PRIMARY else 0x1f83aeff, 12)
+            minimumHeight = dp(44)
             setPadding(dp(3), dp(4), dp(3), dp(4))
         })
         actions.put(area, 0, weight = 1f, left = if (primary) 0 else 8)
@@ -181,6 +179,6 @@ private fun MainActivity.paymentCard(g: Group, item: Entry, markPaid: () -> Unit
     action(if (item.payer == g.me) "Invite to see balance" else "Invite to reimburse", false) {
         shareText(g.name + "\n" + g.summary(item))
     }
-    card.put(actions, top = 7)
+    card.put(actions, top = 14)
     return card
 }

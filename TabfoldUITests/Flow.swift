@@ -245,4 +245,58 @@ final class Flow: XCTestCase {
     XCTAssertTrue(current.waitForExistence(timeout: 5))
     XCTAssertTrue(current.label.contains("Lisbon"))
   }
+
+  func testWelcomeFirstGroup() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-uiTesting", "-previewWelcome", "-emptyWelcome"]
+    app.launch()
+    let next = app.buttons["welcome.next"]
+    XCTAssertTrue(next.waitForExistence(timeout: 18))
+    XCTAssertTrue(app.buttons["welcome.join"].exists)
+    next.tap()
+    next.tap()
+    next.tap()
+    XCTAssertTrue(app.staticTexts["New group"].waitForExistence(timeout: 6))
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(next.waitForExistence(timeout: 18))
+    app.buttons["welcome.join"].tap()
+    XCTAssertTrue(app.staticTexts["Join a group"].waitForExistence(timeout: 6))
+  }
+
+  func testWelcomeReplay() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-uiTesting", "-previewWelcome"]
+    app.launch()
+    let next = app.buttons["welcome.next"]
+    XCTAssertTrue(next.waitForExistence(timeout: 18))
+    capture("Welcome")
+    next.tap()
+    let toggle = app.buttons["practice.Mia"]
+    XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+    toggle.tap()
+    XCTAssertEqual(app.staticTexts["practice.owed"].label, "$24.00")
+    XCTAssertEqual(toggle.value as? String, "Excluded")
+    Thread.sleep(forTimeInterval: 0.45) // Wait for the selection animation before the screenshot.
+    capture("Practice")
+    next.tap()
+    XCTAssertTrue(app.staticTexts["$21.00"].waitForExistence(timeout: 5))
+    capture("Correction")
+    next.tap()
+    XCTAssertTrue(app.buttons["group.Lisbon"].waitForExistence(timeout: 5))
+    app.buttons["group.Lisbon"].tap()
+    app.buttons["addExpense"].tap()
+    let price = app.textFields["amount"]
+    price.tap()
+    price.typeText("37")
+    XCUIDevice.shared.press(.home)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 6) || app.state == .runningBackgroundSuspended)
+    app.activate()
+    XCTAssertTrue(app.buttons["welcome.skip"].waitForExistence(timeout: 8))
+    app.buttons["welcome.skip"].tap()
+    XCTAssertTrue(price.waitForExistence(timeout: 4))
+    XCTAssertTrue((price.value as? String)?.contains("37") == true)
+  }
 }

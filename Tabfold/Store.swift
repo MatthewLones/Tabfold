@@ -80,6 +80,7 @@ final class Store {
   var current: Group? {
     groups.first { $0.id == selected } ?? groups.first { !$0.archived } ?? groups.first
   }
+  var welcomeDestination: Welcome.Destination?
   var page = Page.groups
   var path: [String] = []
   var busy = false
@@ -108,7 +109,7 @@ final class Store {
         selected = UserDefaults.standard.string(forKey: "selected") ?? ""
       } else {
         #if DEBUG
-          if testing {
+          if testing && !ProcessInfo.processInfo.arguments.contains("-emptyWelcome") {
             groups = [.demo]
             if ProcessInfo.processInfo.arguments.contains("-debtDemo") {
               groups[0].me = "Mia"

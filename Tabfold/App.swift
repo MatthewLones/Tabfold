@@ -33,6 +33,12 @@ struct Root: View {
           }
         }
     }
+    .sheet(item: $store.welcomeDestination) { destination in
+      switch destination {
+      case .create: NewGroup().sheetStyle()
+      case .join: Join().sheetStyle()
+      }
+    }
     .safeAreaInset(edge: .top, spacing: 0) {
       if let message = store.warning { Text(message).foregroundStyle(.orange).font(.footnote) }
     }

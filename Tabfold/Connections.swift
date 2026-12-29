@@ -40,6 +40,7 @@ struct Connections: View {
   @State var issued = ""
   @State var waiting = false
   @State var confirm: String?
+  @State private var confirmAgent = false
   @State private var personName = ""
   private var roster: [String] {
     store.groups.first(where: { $0.id == group.id })?.people ?? group.people
@@ -107,9 +108,17 @@ struct Connections: View {
         } else if agentOnly {
           Detail(
             "sparkles", "Agent access",
-            "An agent can read everyone’s entries and add expenses as you in this group. It cannot settle, edit or invite. Get everyone’s permission first."
+            "Anyone with this key can read the group history and add expenses as you without another prompt. They can’t edit, settle up or invite people. A new key replaces your old one."
           )
-          Action("Create agent key", "key.fill") { issue(group.me, agent: true) }
+          Action("Create agent key", "key.fill") { confirmAgent = true }
+            .alert("Allow AI access to \(group.name)?", isPresented: $confirmAgent) {
+              Button("Cancel", role: .cancel) {}
+              Button("Allow access") { issue(group.me, agent: true) }
+            } message: {
+              Text(
+                "Sharing this key lets a third-party AI provider read names, balances and all past and future entries. It can add expenses as you. Revoking access won’t erase copies it kept. By continuing, you confirm everyone agrees."
+              )
+            }
           Action("Revoke agent access", "lock.fill", light: false) {
             issue(group.me, agent: true, revoke: true)
           }

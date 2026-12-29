@@ -3,7 +3,6 @@ package app.tabfold
 import android.app.*
 import android.content.Intent
 import android.graphics.*
-import android.graphics.drawable.GradientDrawable
 import android.os.*
 import android.view.*
 import android.widget.*
@@ -15,6 +14,8 @@ class MainActivity : Widgets() {
     private val timer = Handler(Looper.getMainLooper())
     private lateinit var stage: FrameLayout
     private var scroller: ScrollView? = null
+    private val welcome by lazy { Welcome(this) }
+    private var foreground = false
     private var loaded = false
     private var busy = false
     private var refreshing = false
@@ -43,7 +44,7 @@ class MainActivity : Widgets() {
         }
         val root = FrameLayout(this)
         insets(root)
-        stage = FrameLayout(this)
+        stage = FrameLayout(this).apply { setBackgroundColor(INK) }
         root.addView(stage)
         setContentView(root)
         protect(window)
@@ -55,7 +56,8 @@ class MainActivity : Widgets() {
             selected = it
             loaded = true
             render()
-            handleShortcut(intent)
+            if (intent.action == "app.tabfold.ADD_EXPENSE") handleShortcut(intent)
+            else if (foreground) welcome.show()
         }
     }
 
@@ -87,6 +89,17 @@ class MainActivity : Widgets() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        foreground = true
+        if (loaded && photos.pending == null && pendingExport == null && intent.action != "app.tabfold.ADD_EXPENSE")
+            welcome.show()
+    }
+    override fun onStop() {
+        foreground = false
+        welcome.background()
+        super.onStop()
+    }
     override fun onResume() {
         super.onResume()
         timer.post(poll)
@@ -96,6 +109,7 @@ class MainActivity : Widgets() {
         super.onPause()
     }
     override fun onDestroy() {
+        welcome.close()
         worker.shutdown()
         super.onDestroy()
     }
@@ -188,7 +202,7 @@ class MainActivity : Widgets() {
         val g = current
         if (g == null) inside = false
         stage.removeAllViews()
-        val body = col().apply { setPadding(dp(20),dp(if (inside) 5 else 22),dp(20),dp(if (inside) 98 else 160)) }
+        val body = col().apply { setPadding(dp(20),dp(if (inside) 5 else 22),dp(20),dp(if (inside) 98 else 96)) }
         val scroll = object : ScrollView(this) {
             var start: Float? = null
             override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -208,54 +222,58 @@ class MainActivity : Widgets() {
             isVerticalScrollBarEnabled = false
             addView(body)
         }
-        stage.addView(scroll)
         scroller = scroll
         if (scrollY > 0) scroll.post { scroll.scrollTo(0,scrollY) }
         if (offline && (inside || page == 1)) body.put(label("Offline · Showing saved entries",13,500,MUTED,true),h=32)
         if (inside && g != null) {
-            groupHeader(body,g)
+            val detail = col()
+            val header = col().apply { setPadding(dp(20),dp(5),dp(20),0) }
+            groupHeader(header,g)
+            detail.put(header)
+            body.setPadding(dp(20),0,dp(20),dp(16))
+            detail.put(scroll, MATCH, 0, weight = 1f)
+            stage.addView(detail)
             when (section) {
                 0 -> expenses(body,g)
                 1 -> balances(body,g)
                 else -> album(body,g)
             }
-            if (!g.archived && section != 1) {
-                floatBottom(View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(Color.TRANSPARENT,Color.BLACK)) },Gravity.CENTER_HORIZONTAL,0,MATCH,80)
-                floatBottom(label(if(section == 0) "Add expense" else "Add photo",17,500,WHITE,true).apply {
-                    background = shape(0xf51b1b1b.toInt()).apply { setStroke(dp(1),0xff3a3a3a.toInt()) }
-                    setPadding(dp(19),0,dp(19),0)
+            if (!g.archived && section != 1 && query.isEmpty()) {
+                val title = if (section == 0) "Add expense" else "Add photo"
+                val footer = col().apply { setPadding(dp(20),dp(10),dp(20),dp(10)) }
+                footer.put(row().apply {
+                    gravity = Gravity.CENTER
+                    minimumHeight = dp(54)
+                    background = shape(PRIMARY,18)
+                    put(label("+",22,500,WHITE,true),WRAP)
+                    put(label(title,17,600,WHITE,true),WRAP,left=8)
                     tap { if (section == 0) expenseForm(g) else addPhoto(g) }
-                },Gravity.CENTER_HORIZONTAL,12,WRAP,49)
+                })
+                detail.put(footer)
             }
         } else {
+            stage.addView(scroll)
             when(page) {
-                0 -> {
-                    groups(body)
-                    floatBottom(icon("New group",WHITE).apply {
-                        background = shape(0xff429cf4.toInt(),30)
-                        tap { groupForm() }
-                    },Gravity.END,80,54,54)
-                }
+                0 -> groups(body)
                 1 -> history(body)
                 else -> profile(body)
             }
             val dock = row().apply {
-                background = shape(0xf51b1b1b.toInt(),36).apply { setStroke(dp(1),0xff363636.toInt()) }
-                setPadding(dp(4),dp(4),dp(4),dp(4))
+                background = shape(CARD,22).apply { setStroke(dp(1),0xff292B31.toInt()) }
+                setPadding(dp(5),dp(5),dp(5),dp(5))
             }
             listOf("Groups","History","Profile").forEachIndexed { i, text ->
-                val color = if (i == page) 0xff52b4ff.toInt() else WHITE
+                val color = if (i == page) BLUE else MUTED
                 val item = col().apply {
                     gravity = Gravity.CENTER
                     put(icon(text,color),32,27)
                     put(label(text,11,500,color,true))
-                    if (i == page) background = shape(0xff3d3d3d.toInt(),30)
+                    if (i == page) background = shape(0xff1e2b48.toInt(),17)
                     else tap { page = i; render(); if (i == 1) refresh() }
                 }
                 dock.put(item,0,MATCH,1f)
             }
-            floatBottom(dock,Gravity.CENTER_HORIZONTAL,9,MATCH,62)
+            floatBottom(dock,Gravity.CENTER_HORIZONTAL,9,MATCH,64)
         }
         if (!keep) {
             body.alpha = .6f
@@ -268,7 +286,7 @@ class MainActivity : Widgets() {
         top.put(icon("Back",WHITE).apply { background = shape(CARD); tap { goBack() } },44,44)
         top.put(View(this),0,1,1f)
         top.put(row().apply {
-            background = shape(0xff171717.toInt()).apply { setStroke(dp(1),0xff313131.toInt()) }
+            background = shape(CARD)
             if (section == 0) put(icon("Search",WHITE).apply { tap {
                 sheet("Search expenses") { list,d ->
                     val field = input("Title, person or amount",query)
@@ -279,12 +297,41 @@ class MainActivity : Widgets() {
             put(icon("More",WHITE).apply { tap { menu(g) } },48,44)
         },WRAP)
         body.put(top)
-        body.put(label(glyph(g.symbol),43,400,WHITE,true),h=58,top=18)
-        body.put(label(g.name,22,700,WHITE,true),top=6)
-        body.put(segments(listOf("Expenses","Balances","Photos"),section) {
-            section = it
-            render()
-        }.apply { background = shape(CARD) },top=18)
+        val heading = row()
+        heading.put(label(glyph(g.symbol),33,center=true),40)
+        val meta = col()
+        meta.put(label(g.name,25,700).apply {
+            letterSpacing = -.024f
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        val members = if (g.people.size == 1) "1 person" else "${g.people.size} people"
+        meta.put(label("$members  ·  ${g.currency}",13,500,MUTED),top=2)
+        heading.put(meta,0,weight=1f,left=12)
+        heading.put(icon("History",BLUE).apply {
+            background = shape(CARD,14)
+            contentDescription = "Group history"
+            tap { inside = false; page = 1; select(g) }
+        },44,44,left=12)
+        body.put(heading,top=12)
+        val sections = row()
+        listOf("Expenses","Balances","Photos").forEachIndexed { index, title ->
+            val active = section == index
+            sections.put(col().apply {
+                isSelected = active
+                put(label(title,15,600,if (active) BLUE else MUTED,true),h=43)
+                put(View(this@MainActivity).apply {
+                    background = if (active) shape(BLUE,2) else shape(0x1fffffff,0)
+                },h=if (active) 3 else 1,top=if (active) 0 else 2)
+                if (!active) tap {
+                    section = index
+                    query = ""
+                    render()
+                }
+            },0,weight=1f)
+        }
+        body.put(sections,top=8)
+        if (g.archived) body.put(label("Archived",13,400,MUTED,true),top=8)
         if (query.isNotEmpty() && section == 0)
             body.put(button("$query   ×") { query = ""; render() },top=10)
     }

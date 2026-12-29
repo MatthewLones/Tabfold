@@ -7,16 +7,6 @@ struct GroupBalances: View {
   @State private var sorted = false
   @State private var selected = ""
   @State private var showPerson = false
-  private var personalPayments: [Entry] {
-    g.payments.filter { $0.payer == g.me || $0.recipient == g.me }
-  }
-  private var counterparties: String {
-    let names: [String] = personalPayments.map { item in
-      if g.mine > 0 { return item.payer }
-      return item.recipient ?? ""
-    }
-    return (g.mine > 0 ? "From " : "To ") + names.joined(separator: ", ")
-  }
   private var personSummary: String {
     let paid: Int = g.expenses.filter { $0.payer == selected }.reduce(0) {
       $0 + $1.sign * $1.amount
@@ -32,60 +22,69 @@ struct GroupBalances: View {
   }
   var body: some View {
     let net = g.balances
-    let payments = personalPayments
+    let peak = max(1, net.values.map { abs($0) }.max() ?? 0)
+    let payments = g.payments
+    let mine = net[g.me] ?? 0
+    let personal = payments.filter { $0.payer == g.me || $0.recipient == g.me }
+    let canSettle = !g.archived && !payments.isEmpty
+    let roster = sortedMembers(net)
     ScrollView {
-      VStack(alignment: .leading, spacing: 6) {
-        Button {
-          settling = true
-        } label: {
-          HStack(spacing: 14) {
-            Badge(g.mine == 0 ? "paid" : "transfer", 50)
-            VStack(alignment: .leading, spacing: 4) {
-              Text(g.mine == 0 ? "You’re settled up" : "\(g.balanceLabel) \(g.money(abs(g.mine)))")
-                .font(.body.weight(.semibold))
-              if !payments.isEmpty {
-                Text(counterparties)
-                  .font(.face(13)).foregroundStyle(Style.muted).lineLimit(2)
-              }
-            }
-            Spacer()
-            if !g.archived && !g.payments.isEmpty {
-              Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-            }
-          }.padding(.horizontal, 19).frame(minHeight: 73).background(
-            Style.sheet, in: RoundedRectangle(cornerRadius: 26))
-        }.buttonStyle(Press()).disabled(g.archived || g.payments.isEmpty).accessibilityIdentifier(
-          "myReimbursements")
-        if !g.archived && !g.payments.isEmpty {
+      VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 14) {
           Button {
             settling = true
           } label: {
-            Text("View reimbursements").font(.footnote.bold()).foregroundStyle(Style.blue)
-              .frame(maxWidth: .infinity, minHeight: 48).background(Style.sheet, in: Capsule())
-          }.buttonStyle(Press()).accessibilityIdentifier("reimbursements")
-        }
+            VStack(alignment: .leading, spacing: 5) {
+              Text("Your balance").font(.face(13, .medium)).foregroundStyle(Style.muted)
+              Text(mine == 0 ? "You’re settled up" : "\(g.balanceLabel) \(g.money(abs(mine)))")
+                .font(.system(size: 25, weight: .bold, design: .rounded))
+                .foregroundStyle(mine < 0 ? Style.debt : Style.mint)
+                .lineLimit(1).minimumScaleFactor(0.52)
+              if !personal.isEmpty {
+                let names = personal.map { mine > 0 ? $0.payer : ($0.recipient ?? "") }
+                Text((mine > 0 ? "From " : "To ") + names.joined(separator: ", "))
+                  .font(.face(14)).foregroundStyle(Style.muted).lineLimit(2)
+              }
+            }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+          }.buttonStyle(Press()).disabled(!canSettle).accessibilityIdentifier("myReimbursements")
+          if canSettle {
+            Button {
+              settling = true
+            } label: {
+              HStack {
+                Text("View reimbursements").font(.face(15, .semibold))
+                Spacer()
+                Image(systemName: "arrow.right").font(.system(size: 16, weight: .semibold))
+              }.foregroundStyle(Style.blue).padding(.horizontal, 14).frame(minHeight: 46)
+                .background(Style.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
+            }.buttonStyle(Press()).accessibilityIdentifier("reimbursements")
+          }
+        }.padding(18).background(Style.sheet, in: RoundedRectangle(cornerRadius: 20))
         HStack {
-          Text("Balances").font(.system(.body, design: .rounded, weight: .semibold))
+          Text("Everyone").font(.face(17, .semibold))
           Spacer()
           Button {
             sorted.toggle()
           } label: {
             Image(systemName: sorted ? "textformat.abc" : "arrow.up.arrow.down").foregroundStyle(
               Style.blue
-            ).frame(width: 36, height: 36)
+            ).frame(width: 44, height: 44)
           }.accessibilityLabel(sorted ? "Sort by name" : "Sort by balance")
-        }.padding(.top, 20)
-        let roster = sortedMembers(net)
-        ForEach(roster, id: \.self) { p in
-          let value = net[p] ?? 0
-          Button {
-            selected = p
-            showPerson = true
-          } label: {
-            memberRow(p, value: value)
-          }.buttonStyle(Press())
-        }
-      }.padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 10)
+        }.padding(.top, 12)
+        VStack(spacing: 0) {
+          ForEach(roster, id: \.self) { p in
+            if p != roster.first {
+              Rectangle().fill(.white.opacity(0.09)).frame(height: 1).padding(.leading, 62)
+            }
+            Button {
+              selected = p
+              showPerson = true
+            } label: {
+              memberRow(p, value: net[p] ?? 0, peak: peak)
+            }.buttonStyle(Press())
+          }
+        }.background(Style.sheet, in: RoundedRectangle(cornerRadius: 20))
+      }.padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 16)
     }.refreshable { await store.refresh() }
       .sheet(isPresented: $showPerson) {
         ScrollView {
@@ -98,22 +97,23 @@ struct GroupBalances: View {
         }.sheetStyle()
       }
   }
-  private func memberRow(_ p: String, value: Int) -> some View {
-    HStack(spacing: 8) {
-      Text(
-        p.split(separator: " ").prefix(2).map { String($0.prefix(1)) }.joined().uppercased()
-      )
-      .font(.system(.title2, design: .rounded, weight: .bold)).foregroundStyle(Color(white: 0.74))
-      .frame(width: 40, height: 40).background(.white.opacity(0.22), in: Circle())
-      Text(p + (p == g.me ? " (me)" : "")).font(.body).lineLimit(1)
-      Spacer()
-      Text((value > 0 ? "+" : "") + g.money(value)).font(
-        .system(.body, design: .rounded, weight: .bold)
-      )
-      .foregroundStyle(
-        value > 0
-          ? Style.mint : value < 0 ? Style.debt : Color(white: 0.72))
-    }.padding(.leading, 15).padding(.trailing, 18).padding(.vertical, 6).background(
-      Style.sheet, in: Capsule())
+  private func memberRow(_ p: String, value: Int, peak: Int) -> some View {
+    let tint = value > 0 ? Style.mint : value < 0 ? Style.debt : Style.muted
+    return HStack(spacing: 10) {
+      Text(p.split(separator: " ").prefix(2).map { String($0.prefix(1)) }.joined().uppercased())
+        .font(.face(14, .bold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.6)
+        .frame(width: 38, height: 38).background(tint.opacity(0.12), in: Circle())
+        .accessibilityHidden(true)
+      VStack(spacing: 8) {
+        HStack(spacing: 6) {
+          Text(p + (p == g.me ? " (me)" : "")).font(.face(16, .medium)).lineLimit(2)
+          Spacer(minLength: 0)
+          Text((value > 0 ? "+" : "") + g.money(value))
+            .font(.system(.body, design: .rounded, weight: .bold)).foregroundStyle(tint)
+            .lineLimit(1).minimumScaleFactor(0.62).layoutPriority(1)
+        }
+        LedgerBar(fraction: Double(abs(value)) / Double(peak), tint: tint)
+      }
+    }.padding(14).contentShape(Rectangle())
   }
 }

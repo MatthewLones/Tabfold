@@ -13,13 +13,14 @@ import kotlin.math.roundToInt
 const val MATCH = -1
 const val WRAP = -2
 const val WHITE = Color.WHITE
-val BLUE = 0xff0fa6ff.toInt()
-val MUTED = 0xff95959a.toInt()
-val MINT = 0xff1ccc96.toInt()
-val RED = 0xfffa3d2e.toInt()
-val CARD = 0xff1d1d1f.toInt()
-val FIELD = 0xff2c2c2e.toInt()
-val PRIMARY = 0xff008aff.toInt()
+val INK = 0xff090A0D.toInt()
+val CARD = 0xff181A20.toInt()
+val FIELD = 0xff23262E.toInt()
+val BLUE = 0xff83AEFF.toInt()
+val PRIMARY = 0xff366DE7.toInt()
+val MINT = 0xff5FDEB2.toInt()
+val RED = 0xffFF827A.toInt()
+val MUTED = 0xffA2A7B4.toInt()
 
 fun LinearLayout.put(v: View, w: Int = MATCH, h: Int = WRAP, weight: Float = 0f, top: Int = 0, left: Int = 0) {
     fun px(n: Int) = if (n <= 0) n else (n * resources.displayMetrics.density).roundToInt()
@@ -80,8 +81,8 @@ open class Widgets : Activity() {
         }
     fun button(s: String, primary: Boolean = false, action: () -> Unit) =
         label(s, 16, 600, if (primary) WHITE else BLUE, true).apply {
-            background = shape(if (primary) PRIMARY else CARD, 32)
-            minHeight = dp(52)
+            background = shape(if (primary) PRIMARY else CARD, 18)
+            minHeight = dp(54)
             setPadding(dp(12),dp(8),dp(12),dp(8))
             tap(action)
         }
@@ -92,7 +93,7 @@ open class Widgets : Activity() {
         setText(value)
         setTextColor(WHITE)
         setHintTextColor(0xff88888d.toInt())
-        background = shape(FIELD,32)
+        background = shape(FIELD,18)
         textSize = 17f
         setPadding(dp(18),dp(8),dp(14),dp(8))
         minHeight = dp(54)
@@ -109,6 +110,7 @@ open class Widgets : Activity() {
     }
 
     private val shields = mutableMapOf<Window, View>()
+    fun hasOpenSheet() = shields.keys.any { it != window }
     private var paused = true
     fun protect(w: Window) {
         w.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

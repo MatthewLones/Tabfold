@@ -20,7 +20,7 @@ struct SheetTop: View {
 extension View {
   func field() -> some View {
     padding(.horizontal, 17).frame(minHeight: 54)
-      .background(Style.sheet, in: RoundedRectangle(cornerRadius: 18))
+      .background(Style.field, in: RoundedRectangle(cornerRadius: 18))
   }
   func panel() -> some View { padding(20).frame(maxWidth: 520).frame(maxWidth: .infinity) }
 }

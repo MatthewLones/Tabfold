@@ -1,13 +1,9 @@
 package app.tabfold
 
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.text.Editable
-import android.text.SpannableString
-import android.text.Spanned
 import android.text.TextUtils
 import android.text.TextWatcher
-import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -46,15 +42,17 @@ private fun TextView.linesAtMost(count: Int): TextView = apply {
 private fun MainActivity.entryRow(g: Group, e: Entry, old: Boolean = false, inSheet: Boolean = false): LinearLayout {
     val card = row().apply {
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(62)
-        background = shape(if (inSheet) FIELD else CARD, 25)
-        setPadding(dp(18), dp(9), dp(18), dp(9))
+        minimumHeight = dp(66)
+        background = shape(if (inSheet) FIELD else CARD, 17)
+        setPadding(dp(14), dp(11), dp(14), dp(11))
         if (old) alpha = 0.68f
     }
-    card.put(label(glyph(e.iconName()), 30, center = true), 36)
+    card.put(label(glyph(e.iconName()), 21, center = true).apply {
+        background = shape(0x0fffffff, 12)
+    }, 38, 38)
     val info = col()
     val name = if (e.recipient != null && e.kind != "Transfer") "Reimbursement" else e.title
-    val title = label(name + if (e.agent) " ✨" else "").linesAtMost(2)
+    val title = label(name + if (e.agent) " ✨" else "", 16, 600).linesAtMost(2)
     if (old) title.paintFlags = title.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
     info.put(title)
     val prefix = when {
@@ -63,11 +61,7 @@ private fun MainActivity.entryRow(g: Group, e: Entry, old: Boolean = false, inSh
         else -> "Paid by "
     }
     val by = prefix + e.payer + if (e.payer == g.me) " (me)" else ""
-    info.put(label(by, 13, 400, MUTED).linesAtMost(2).apply {
-        text = SpannableString(by).apply {
-            setSpan(StyleSpan(Typeface.BOLD), prefix.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-    }, top = 2)
+    info.put(label(by, 13, 400, MUTED).linesAtMost(2), top = 2)
     if (old) info.put(label("Previous version", 12, 400, MUTED))
     else if (e.replaces != null) info.put(label("Edited", 12, 400, BLUE))
     card.put(info, 0, weight = 1f, left = 10)
@@ -103,16 +97,51 @@ private fun <T> MainActivity.appendPages(body: LinearLayout, items: List<T>, add
     page()
 }
 
-fun MainActivity.expenses(body: LinearLayout, g: Group, person: String? = null) {
-    if (person == null) {
-        val totals = row()
-        for ((name, amount) in listOf("My expenses" to g.share, "Total expenses" to g.total)) {
-            val block = col()
-            block.put(label(name, 13, 400, MUTED, true))
-            block.put(label(g.money(amount), 17, 700, WHITE, true), top = 2)
-            totals.put(block, 0, weight = 1f)
+fun MainActivity.ledgerBar(fraction: Double, tint: Int): View = row().apply {
+    background = shape(0x1fffffff, 4)
+    val filled = fraction.toFloat().coerceIn(0f, 1f)
+    if (filled > 0f) put(View(this@ledgerBar).apply { background = shape(tint, 4) }, 0, MATCH, filled)
+    if (filled < 1f) put(View(this@ledgerBar), 0, MATCH, 1f - filled)
+}
+
+private fun MainActivity.expenseSummary(g: Group): View {
+    val total = g.total
+    val share = g.share
+    val summary = col().apply {
+        background = shape(CARD, 20)
+        setPadding(dp(18), dp(18), dp(18), dp(18))
+    }
+    val totals = row().apply { gravity = Gravity.BOTTOM }
+    for ((name, amount) in listOf("Group total" to total, "Your share" to share)) {
+        val personal = name == "Your share"
+        val alignment = if (personal) Gravity.END else Gravity.START
+        val block = col()
+        block.put(label(name, 13, 500, MUTED).apply { gravity = alignment })
+        val value = g.money(amount)
+        val size = when {
+            value.length > 12 -> 15
+            value.length > 9 -> 18
+            personal -> 22
+            else -> 28
         }
-        body.put(totals, top = 15)
+        block.put(label(value, size, 700, if (personal) BLUE else WHITE).apply {
+            gravity = alignment
+        }, top = 4)
+        totals.put(block, 0, weight = 1f, left = if (personal) 12 else 0)
+    }
+    summary.put(totals)
+    if (total > 0 && share in 0L..total) summary.put(ledgerBar(share.toDouble() / total, BLUE), h = 6, top = 14)
+    return summary
+}
+
+fun MainActivity.expenses(body: LinearLayout, g: Group, person: String? = null) {
+    if (person == null && query.isEmpty()) {
+        body.put(expenseSummary(g), top = 18)
+        if (g.people.size == 1 && !g.archived) {
+            body.put(button("Add person") {
+                if (g.server == null) groupForm(g) else invitations(g)
+            }, top = 12)
+        }
     }
     val search = if (person == null) query.trim() else ""
     val days = g.active.asReversed().filter { e ->
@@ -126,13 +155,19 @@ fun MainActivity.expenses(body: LinearLayout, g: Group, person: String? = null) 
     val list = col()
     body.put(list)
     var previousDay = ""
+    var group = col()
     appendPages(list, days.values.flatten()) { e ->
         val day = dateLabel.format(e.localTime())
-        val startsDay = day != previousDay
-        if (startsDay) list.put(label(day, 17, 600), top = if (list.childCount == 0) 20 else 30)
+        if (day != previousDay) {
+            list.put(label(day, 13, 600, MUTED), top = if (list.childCount == 0) 16 else 18)
+            group = col().apply { background = shape(if (person != null) FIELD else CARD, 17) }
+            list.put(group, top = 8)
+        } else {
+            group.put(View(this).apply { setBackgroundColor(0x17ffffff) }, h = 1, left = 62)
+        }
         val card = entryRow(g, e, inSheet = person != null)
         card.tap { detail(g, e) }
-        list.put(card, top = if (startsDay) 9 else 6)
+        group.put(card)
         previousDay = day
     }
 }

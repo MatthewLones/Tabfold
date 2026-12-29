@@ -1,12 +1,14 @@
 import SwiftUI
 
 enum Style {
-  static let ink = Color.black
-  static let sheet = Color(red: 0.114, green: 0.114, blue: 0.122)
-  static let blue = Color(red: 0.06, green: 0.65, blue: 1)
-  static let mint = Color(red: 0.11, green: 0.80, blue: 0.59)
-  static let debt = Color(red: 0.98, green: 0.24, blue: 0.18)
-  static let muted = Color(white: 0.58)
+  static let ink = Color(red: 9/255, green: 10/255, blue: 13/255)
+  static let sheet = Color(red: 24/255, green: 26/255, blue: 32/255)
+  static let field = Color(red: 35/255, green: 38/255, blue: 46/255)
+  static let blue = Color(red: 131/255, green: 174/255, blue: 255/255)
+  static let primary = Color(red: 54/255, green: 109/255, blue: 231/255)
+  static let mint = Color(red: 95/255, green: 222/255, blue: 178/255)
+  static let debt = Color(red: 255/255, green: 130/255, blue: 122/255)
+  static let muted = Color(red: 162/255, green: 167/255, blue: 180/255)
   static func heading(_ size: CGFloat = 34) -> Font {
     .face(size, .bold)
   }
@@ -67,7 +69,7 @@ struct Action: View {
       if light {
         label.foregroundStyle(.white).primarySurface()
       } else {
-        label.foregroundStyle(.white).charcoalButton(prominent: true)
+        label.foregroundStyle(.white).charcoalButton(prominent: true, radius: 18)
       }
     }.buttonStyle(Press()).opacity(enabled ? 1 : 0.52)
       .sensoryFeedback(.impact(weight: .light), trigger: taps)
@@ -110,7 +112,7 @@ extension View {
         in: RoundedRectangle(cornerRadius: 25, style: .continuous))
   }
   func sheetStyle() -> some View {
-    self.presentationCornerRadius(38).presentationBackground(Style.ink)
+    self.presentationCornerRadius(38).presentationBackground(Style.sheet)
       .presentationDragIndicator(.visible).preferredColorScheme(.dark)
   }
 }

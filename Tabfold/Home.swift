@@ -42,20 +42,39 @@ struct GroupCard: View {
   @Environment(Store.self) private var store
   let g: Group
   var body: some View {
+    let count = g.people.count
+    let net = g.mine
+    let foot = g.entries.isEmpty ? "No entries yet" : g.balanceLabel
+    let tint = net == 0 ? Style.muted : (net > 0 ? Style.mint : Style.debt)
     Button {
       store.choose(g)
     } label: {
-      HStack(spacing: 14) {
-        Badge(g.symbol, 54).accessibilityHidden(true)
-        Text(g.name).font(.body.weight(.semibold)).lineLimit(2)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(
-          .white.opacity(0.27))
-      }.padding(.horizontal, 20).frame(minHeight: 91)
-        .background(Style.sheet, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .contentShape(Rectangle())
+      VStack(spacing: 15) {
+        HStack(spacing: 13) {
+          Badge(g.symbol, 36).frame(width: 52, height: 52)
+            .background(Style.field, in: RoundedRectangle(cornerRadius: 16))
+          VStack(alignment: .leading, spacing: 4) {
+            Text(g.name).font(.face(19, .bold)).lineLimit(2)
+            Text((count == 1 ? "Just you" : "\(count) people") + "  ·  " + g.currency
+                 + (g.server == nil ? "" : "  ·  Shared"))
+              .font(.face(13, .medium)).foregroundStyle(Style.muted)
+          }.frame(maxWidth: .infinity, alignment: .leading)
+          Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Style.muted)
+        }
+        Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+        HStack(spacing: 10) {
+          Text("Total  ") + Text(g.money(g.total)).foregroundColor(.white).bold()
+          Spacer(minLength: 0)
+          Text(foot + (net == 0 ? "" : "  " + g.money(abs(net))))
+            .foregroundStyle(tint).fontWeight(.semibold)
+        }.font(.face(14)).foregroundStyle(Style.muted).monospacedDigit().minimumScaleFactor(0.8)
+      }
+      .padding(18).background(Style.sheet, in: RoundedRectangle(cornerRadius: 22))
+      .contentShape(Rectangle())
     }.buttonStyle(Press()).accessibilityLabel(
-      g.name + ", " + g.currency + ", " + g.balanceLabel + " " + g.money(abs(g.mine))
+      g.name + ", " + g.currency + ", total " + g.money(g.total) + ", " + foot
+        + (net == 0 ? "" : " " + g.money(abs(net)))
     ).accessibilityIdentifier("group." + g.name)
   }
 }
@@ -63,40 +82,45 @@ struct GroupCard: View {
 struct Groups: View {
   @Environment(Store.self) var store
   @State private var create = false
-
+  @State private var joining = false
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 8) {
-        Text("Edensplit").font(.custom("Montserrat-Bold", size: 38, relativeTo: .largeTitle))
-          .tracking(-1.0).lineLimit(1).minimumScaleFactor(0.6)
-          .accessibilityAddTraits(.isHeader)
-          .padding(.top, 52).padding(.bottom, 1)
+      VStack(alignment: .leading, spacing: 14) {
+        HStack {
+          Text("Edensplit").font(.custom("Montserrat-Bold", size: 34, relativeTo: .largeTitle))
+            .tracking(-1.2).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+          Spacer()
+          if !store.groups.isEmpty {
+            Button { create = true } label: {
+              Image(systemName: "plus").font(.system(size: 22, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(Style.primary, in: RoundedRectangle(cornerRadius: 15))
+            }.buttonStyle(Press()).accessibilityLabel("New group")
+          }
+        }.padding(.top, 22).padding(.bottom, 10)
         ForEach(store.groups.filter { !$0.archived }) { g in GroupCard(g: g) }
         if store.groups.isEmpty {
-          ContentUnavailableView(
-            "Your first group", systemImage: "person.2",
-            description: Text(
-              "Create a group to start splitting bills, or join one with an invitation.")
-          ).padding(.top, 64)
+          VStack(alignment: .leading, spacing: 12) {
+            Text("Your first group").font(.title2.bold())
+            Text("Start with a home, a trip or a night out. Add friends whenever you’re ready.")
+              .foregroundStyle(Style.muted)
+            Action("Create a group", "plus") { create = true }.padding(.top, 8)
+          }.plate()
         }
+        Button { joining = true } label: {
+          Text(store.groups.isEmpty ? "Join a group" : "Join with a code")
+            .font(.face(16, .semibold)).foregroundStyle(Style.blue)
+            .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
+        }.buttonStyle(Press())
         if store.groups.contains(where: \.archived) {
-          Text("Archived").font(Style.heading(26)).padding(.top, 20)
+          Text("Archived").font(Style.heading(22)).padding(.top, 12)
           ForEach(store.groups.filter(\.archived)) { g in GroupCard(g: g) }
         }
-      }.padding(.horizontal, 20)
+      }.padding(.horizontal, 20).padding(.bottom, 16)
     }.scrollIndicators(.hidden)
-      .safeAreaInset(edge: .bottom, alignment: .trailing) {
-        Button {
-          create = true
-        } label: {
-          Image(systemName: "plus").font(.system(size: 27, weight: .medium))
-            .foregroundStyle(Color(red: 0.5, green: 1, blue: 1)).frame(width: 54, height: 54)
-            .primarySurface()
-        }.buttonStyle(Press()).padding(.trailing, 20).padding(.top, 6)
-          .accessibilityLabel("New group")
-      }.sensoryFeedback(.impact(weight: .light), trigger: create) { _, active in active }
+      .sensoryFeedback(.impact(weight: .light), trigger: create) { _, active in active && !store.groups.isEmpty }
       .sheet(isPresented: $create) { NewGroup().sheetStyle() }
-
+      .sheet(isPresented: $joining) { Join().sheetStyle() }
   }
 }
 
@@ -126,12 +150,25 @@ struct GroupPage: View {
   var body: some View {
     VStack(spacing: 0) {
       VStack(spacing: 8) {
-        Badge(g.symbol, 52).accessibilityHidden(true)
-        Text(g.name).font(.title2.bold()).multilineTextAlignment(.center)
-          .lineLimit(2).minimumScaleFactor(0.65).accessibilityIdentifier("groupTitle")
-        Picker("View", selection: $section) {
-          ForEach(Section.allCases, id: \.self) { section in Text(section.rawValue).tag(section) }
-        }.pickerStyle(.segmented).padding(.top, 9)
+        HStack(spacing: 12) {
+          Badge(g.symbol, 40).accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(g.name).font(.system(size: 25, weight: .bold)).tracking(-0.6)
+              .lineLimit(2).minimumScaleFactor(0.72).accessibilityIdentifier("groupTitle")
+            Text("\(g.people.count) \(g.people.count == 1 ? "person" : "people")  ·  \(g.currency)")
+              .font(.face(13, .medium)).foregroundStyle(Style.muted)
+          }
+          Spacer(minLength: 0)
+          Button {
+            store.page = .history
+            store.path = []
+          } label: {
+            Image(systemName: "clock.arrow.circlepath").font(.system(size: 19, weight: .medium))
+              .foregroundStyle(Style.blue).frame(width: 44, height: 44)
+              .background(Style.sheet, in: RoundedRectangle(cornerRadius: 14))
+          }.buttonStyle(Press()).accessibilityLabel("Group history")
+        }
+        sectionBar
         if finding {
           HStack {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -147,20 +184,18 @@ struct GroupPage: View {
         }
         if g.archived { Text("Archived").foregroundStyle(.secondary).font(.footnote) }
         if !failure.isEmpty { Text(failure).foregroundStyle(.orange).font(.footnote) }
-      }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 10)
+      }.padding(.horizontal, 20).padding(.top, 12)
       switch section {
       case .expenses:
         ScrollView {
           VStack(spacing: 0) {
-            HStack(spacing: 0) {
-              total("My expenses", g.share)
-
-              total("Total expenses", g.total)
-            }.padding(.horizontal, -20).padding(.vertical, 6)
-            if g.people.count == 1 && !g.archived && !finding {
-              Action("Add person", "person.badge.plus", light: false) {
-                if g.server == nil { edit = true } else { share = true }
-              }.padding(.top, 16)
+            if !finding {
+              expenseSummary.padding(.top, 18)
+              if g.people.count == 1 && !g.archived {
+                Action("Add person", "person.badge.plus", light: false) {
+                  if g.server == nil { edit = true } else { share = true }
+                }.padding(.top, 12)
+              }
             }
             Timeline(g: g, search: search)
           }.padding(.horizontal, 20)
@@ -279,21 +314,81 @@ struct GroupPage: View {
       dismiss()
     } catch { failure = error.localizedDescription }
   }
-  func bottomAction(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Text(title).font(.body.weight(.medium)).padding(.horizontal, 16)
-        .frame(minHeight: 48).charcoalButton()
-    }.buttonStyle(Press()).padding(.top, 18).padding(.bottom, -6)
-      .frame(maxWidth: .infinity).background(
-        LinearGradient(
-          colors: [.black.opacity(0), .black.opacity(0.96)], startPoint: .top, endPoint: .center
-        ).ignoresSafeArea(edges: .bottom))
+  private var sectionBar: some View {
+    HStack(spacing: 0) {
+      ForEach(Section.allCases, id: \.self) { item in
+        let active = item == section
+        Button {
+          section = item
+        } label: {
+          Text(item.rawValue).font(.face(15, .semibold))
+            .foregroundStyle(active ? Style.blue : Style.muted)
+            .lineLimit(1).minimumScaleFactor(0.65)
+            .frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
+        }.buttonStyle(Press()).accessibilityAddTraits(active ? .isSelected : [])
+      }
+    }
+    .overlay(alignment: .bottom) {
+      GeometryReader { box in
+        let slot = box.size.width / CGFloat(Section.allCases.count)
+        let index = Section.allCases.firstIndex(of: section) ?? 0
+        ZStack(alignment: .bottomLeading) {
+          Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
+          Capsule().fill(Style.blue).frame(width: slot, height: 3)
+            .offset(x: slot * CGFloat(index))
+            .animation(reduced ? nil : .snappy(duration: 0.2), value: index)
+        }
+      }.frame(height: 3).allowsHitTesting(false)
+    }
   }
-  func total(_ title: String, _ value: Int) -> some View {
-    VStack(spacing: 2) {
-      Text(title).foregroundStyle(Style.muted).font(.caption)
-      Text(g.money(value)).font(.system(.body, design: .rounded, weight: .bold)).lineLimit(1)
-        .minimumScaleFactor(0.55)
-    }.frame(maxWidth: .infinity)
+
+  private var expenseSummary: some View {
+    let total = g.total
+    let share = g.share
+    return VStack(alignment: .leading, spacing: 14) {
+      HStack(alignment: .bottom, spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
+          Text("Group total").font(.face(13, .medium)).foregroundStyle(Style.muted)
+          Text(g.money(total)).font(.system(size: 28, weight: .bold, design: .rounded))
+            .lineLimit(1).minimumScaleFactor(0.48)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .trailing, spacing: 4) {
+          Text("Your share").font(.face(13, .medium)).foregroundStyle(Style.muted)
+          Text(g.money(share)).font(.system(size: 22, weight: .bold, design: .rounded))
+            .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(Style.blue)
+        }.frame(maxWidth: .infinity, alignment: .trailing)
+      }
+      // Income can put a net share outside the total. Never draw a misleading ratio.
+      if total > 0 && share >= 0 && share <= total {
+        LedgerBar(fraction: Double(share) / Double(total), tint: Style.blue)
+      }
+    }.padding(18).background(Style.sheet, in: RoundedRectangle(cornerRadius: 20))
+  }
+
+  private func bottomAction(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Label(title, systemImage: icon).font(.face(17, .semibold))
+        .frame(maxWidth: .infinity, minHeight: 54).foregroundStyle(.white)
+        .background(Style.primary,
+                    in: RoundedRectangle(cornerRadius: 18))
+    }.buttonStyle(Press()).accessibilityLabel(title)
+      .padding(.horizontal, 20).padding(.vertical, 10)
+      .background(Style.ink.ignoresSafeArea(edges: .bottom))
+  }
+}
+
+struct LedgerBar: View {
+  let fraction: Double
+  let tint: Color
+
+  var body: some View {
+    GeometryReader { box in
+      ZStack(alignment: .leading) {
+        Capsule().fill(.white.opacity(0.12))
+        if fraction > 0 {
+          Capsule().fill(tint).frame(width: box.size.width * CGFloat(fraction))
+        }
+      }
+    }.frame(height: 6).accessibilityHidden(true)
   }
 }
