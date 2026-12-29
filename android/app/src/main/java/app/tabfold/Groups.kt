@@ -34,6 +34,13 @@ fun MainActivity.icon(name: String, tint: Int): View = object : View(this) {
                 c.drawLine(-10f,0f,10f,0f,ink)
                 c.drawLine(0f,-10f,0f,10f,ink)
             }
+            "Groups" -> {
+                ink.style = Paint.Style.FILL
+                c.drawCircle(6f,-4f,3.4f,ink)
+                c.drawRoundRect(6f,1f,13f,8f,3f,3f,ink)
+                c.drawCircle(-4f,-5f,4.3f,ink)
+                c.drawRoundRect(-13f,1f,4f,9f,5f,5f,ink)
+            }
             "History" -> {
                 c.drawArc(-9f,-9f,9f,9f,180f,318f,false,ink)
                 c.drawLine(-12f,-2f,-9f,1f,ink)
@@ -76,12 +83,9 @@ fun MainActivity.icon(name: String, tint: Int): View = object : View(this) {
 }
 
 fun MainActivity.groups(body: LinearLayout) {
-    body.put(row().apply {
-        put(gardenMark(),42,42)
-        put(label("edensplit",38,700).apply {
-            typeface = brand
-            letterSpacing = -.04f
-        },0,weight=1f,left=9)
+    body.put(label("Edensplit",38,700).apply {
+        typeface = brand
+        letterSpacing = -.04f
     },top=32)
     if (books.isEmpty()) {
         body.put(button("Create a group",true) { groupForm() },top=30)

@@ -10,7 +10,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.TextView;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -43,9 +42,9 @@ public class MainActivityTest {
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         root = controller.get().getWindow().getDecorView();
         await("Create a group");
-        assertNotNull(find(root, "edensplit"));
-        View groupsTab = (View) find(root, "Groups").getParent();
-        assertNotNull(first(groupsTab, v -> v instanceof ImageView image && image.getDrawable() != null));
+        assertNotNull(find(root, "Edensplit"));
+        assertNotNull(find(root, "Groups"));
+        assertNull(first(root, v -> v instanceof android.widget.ImageView));
         assertNull(find(root, "Explore a sample"));
     }
 
@@ -111,11 +110,11 @@ public class MainActivityTest {
         int flags = controller.get().getWindow().getAttributes().flags;
         assertTrue((flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
         controller.pause();
-        assertNotNull(find(root, "edensplit"));
-        assertNotNull(find(form, "edensplit"));
+        assertNotNull(find(root, "Edensplit"));
+        assertNotNull(find(form, "Edensplit"));
         controller.resume();
-        assertNull(find(root, "edensplit"));
-        assertNull(find(form, "edensplit"));
+        assertNull(find(root, "Edensplit"));
+        assertNull(find(form, "Edensplit"));
         assertNotNull(find(form, "Split"));
         tap(form, "Close");
     }

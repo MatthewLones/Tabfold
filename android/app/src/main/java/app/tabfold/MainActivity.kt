@@ -248,7 +248,7 @@ class MainActivity : Widgets() {
                 val color = if (i == page) 0xff52b4ff.toInt() else WHITE
                 val item = col().apply {
                     gravity = Gravity.CENTER
-                    put(if (i == 0) palmIcon(color) else icon(text,color),32,27)
+                    put(icon(text,color),32,27)
                     put(label(text,11,500,color,true))
                     if (i == page) background = shape(0xff3d3d3d.toInt(),30)
                     else tap { page = i; render(); if (i == 1) refresh() }

@@ -109,24 +109,17 @@ open class Widgets : Activity() {
     }
 
     private val shields = mutableMapOf<Window, View>()
-    private val logo by lazy { assets.open("Mark.png").use { BitmapFactory.decodeStream(it) } }
-    private val palm by lazy { assets.open("Palm.png").use { BitmapFactory.decodeStream(it) } }
-    fun gardenMark() = ImageView(this).apply {
-        setImageBitmap(logo)
-    }
-    fun palmIcon(tint: Int) = ImageView(this).apply {
-        setImageBitmap(palm)
-        setColorFilter(tint)
-    }
-
     private var paused = true
     fun protect(w: Window) {
         w.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val shield = FrameLayout(this).apply {
             setBackgroundColor(0xff0082ff.toInt())
-            contentDescription = "edensplit"
+            contentDescription = "Edensplit"
             isClickable = true
-            addView(gardenMark(), FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER))
+            addView(label("Edensplit",38,700,WHITE,true).apply {
+                typeface = brand
+                letterSpacing = -.04f
+            }, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
             visibility = if (paused) View.VISIBLE else View.GONE
         }
         (w.decorView as ViewGroup).addView(shield, ViewGroup.LayoutParams(MATCH,MATCH))

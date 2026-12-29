@@ -34,13 +34,15 @@ struct PrivacyGuard: UIViewRepresentable {
         shield.backgroundColor = UIColor(red: 0, green: 0.51, blue: 1, alpha: 1)
         shield.isOpaque = true
         shield.isAccessibilityElement = true
-        shield.accessibilityLabel = "edensplit"
+        shield.accessibilityLabel = "Edensplit"
         shield.accessibilityIdentifier = "privacyShield"
         shield.accessibilityViewIsModal = true
         if shield.subviews.isEmpty {
-          let logo = UIImageView(image: UIImage(named: "Mark"))
-          logo.contentMode = .scaleAspectFit
-          logo.bounds = CGRect(x: 0, y: 0, width: 120, height: 120)
+          let logo = UILabel()
+          logo.text = "Edensplit"
+          logo.textColor = .white
+          logo.font = UIFont(name: "Montserrat-Bold", size: 38) ?? .boldSystemFont(ofSize: 38)
+          logo.sizeToFit()
           logo.center = CGPoint(x: shield.bounds.midX, y: shield.bounds.midY)
           logo.autoresizingMask = [
             .flexibleTopMargin, .flexibleBottomMargin, .flexibleLeftMargin, .flexibleRightMargin,

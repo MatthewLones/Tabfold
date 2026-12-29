@@ -71,13 +71,8 @@ struct Dock: View {
               selected = tab
             } label: {
               VStack(spacing: 2) {
-                if tab == .groups {
-                  Image("Palm").renderingMode(.template).resizable().scaledToFit()
-                    .frame(width: 25, height: 25)
-                } else {
-                  Image(systemName: tab.icon).font(.system(size: 21, weight: .medium)).frame(
-                    height: 25)
-                }
+                Image(systemName: tab.icon).font(.system(size: 21, weight: .medium))
+                  .frame(height: 25)
                 Text(tab.title).font(.face(10, .semibold)).minimumScaleFactor(0.68).lineLimit(1)
               }.frame(width: slot, height: 54).contentShape(Rectangle())
                 .foregroundStyle(
