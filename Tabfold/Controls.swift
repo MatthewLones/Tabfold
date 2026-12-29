@@ -72,7 +72,7 @@ struct Dock: View {
             } label: {
               VStack(spacing: 2) {
                 if tab == .groups {
-                  Image("Mark").renderingMode(.template).resizable().scaledToFit()
+                  Image("Palm").renderingMode(.template).resizable().scaledToFit()
                     .frame(width: 25, height: 25)
                 } else {
                   Image(systemName: tab.icon).font(.system(size: 21, weight: .medium)).frame(

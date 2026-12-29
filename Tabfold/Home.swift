@@ -68,7 +68,7 @@ struct Groups: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 8) {
         HStack(spacing: 9) {
-          Image("Mark").resizable().scaledToFit().frame(width: 36, height: 36)
+          Image("Mark").resizable().scaledToFit().frame(width: 42, height: 42)
             .accessibilityHidden(true)
           Text("edensplit").font(.custom("Montserrat-Bold", size: 38, relativeTo: .largeTitle))
             .tracking(-1.0).lineLimit(1).minimumScaleFactor(0.6)

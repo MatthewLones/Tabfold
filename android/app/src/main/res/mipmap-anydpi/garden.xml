@@ -1,5 +1,5 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/garden_background" />
+    <background android:drawable="@color/garden_background" />
     <foreground android:drawable="@drawable/garden_foreground" />
-    <monochrome android:drawable="@drawable/garden_foreground" />
+    <monochrome android:drawable="@drawable/garden_monochrome" />
 </adaptive-icon>

@@ -110,9 +110,13 @@ open class Widgets : Activity() {
 
     private val shields = mutableMapOf<Window, View>()
     private val logo by lazy { assets.open("Mark.png").use { BitmapFactory.decodeStream(it) } }
-    fun gardenMark(tint: Int? = null) = ImageView(this).apply {
+    private val palm by lazy { assets.open("Palm.png").use { BitmapFactory.decodeStream(it) } }
+    fun gardenMark() = ImageView(this).apply {
         setImageBitmap(logo)
-        if (tint != null) setColorFilter(tint)
+    }
+    fun palmIcon(tint: Int) = ImageView(this).apply {
+        setImageBitmap(palm)
+        setColorFilter(tint)
     }
 
     private var paused = true
@@ -122,7 +126,7 @@ open class Widgets : Activity() {
             setBackgroundColor(0xff0082ff.toInt())
             contentDescription = "edensplit"
             isClickable = true
-            addView(gardenMark(WHITE), FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER))
+            addView(gardenMark(), FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER))
             visibility = if (paused) View.VISIBLE else View.GONE
         }
         (w.decorView as ViewGroup).addView(shield, ViewGroup.LayoutParams(MATCH,MATCH))

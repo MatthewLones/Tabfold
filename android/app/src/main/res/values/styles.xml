@@ -1,4 +1,5 @@
 <resources>
+    <color name="garden_background">#073B29</color>
     <string name="add_expense">Add expense</string>
     <style name="Tabfold" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:colorAccent">#0FA6FF</item>

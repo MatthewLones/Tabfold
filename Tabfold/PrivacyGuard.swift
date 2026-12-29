@@ -38,10 +38,9 @@ struct PrivacyGuard: UIViewRepresentable {
         shield.accessibilityIdentifier = "privacyShield"
         shield.accessibilityViewIsModal = true
         if shield.subviews.isEmpty {
-          let logo = UIImageView(image: UIImage(named: "Mark")?.withRenderingMode(.alwaysTemplate))
-          logo.tintColor = .white
+          let logo = UIImageView(image: UIImage(named: "Mark"))
           logo.contentMode = .scaleAspectFit
-          logo.bounds = CGRect(x: 0, y: 0, width: 96, height: 96)
+          logo.bounds = CGRect(x: 0, y: 0, width: 120, height: 120)
           logo.center = CGPoint(x: shield.bounds.midX, y: shield.bounds.midY)
           logo.autoresizingMask = [
             .flexibleTopMargin, .flexibleBottomMargin, .flexibleLeftMargin, .flexibleRightMargin,
