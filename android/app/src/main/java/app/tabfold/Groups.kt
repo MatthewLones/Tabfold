@@ -76,9 +76,12 @@ fun MainActivity.icon(name: String, tint: Int): View = object : View(this) {
 }
 
 fun MainActivity.groups(body: LinearLayout) {
-    body.put(label("edensplit",38,700).apply {
-        typeface = brand
-        letterSpacing = -.04f
+    body.put(row().apply {
+        put(gardenMark(),36,36)
+        put(label("edensplit",38,700).apply {
+            typeface = brand
+            letterSpacing = -.04f
+        },0,weight=1f,left=9)
     },top=32)
     if (books.isEmpty()) {
         body.put(button("Create a group",true) { groupForm() },top=30)

@@ -67,10 +67,13 @@ struct Groups: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 8) {
-        Text("edensplit").font(.custom("Montserrat-Bold", size: 38, relativeTo: .largeTitle))
-          .tracking(-1.0)
-          .accessibilityAddTraits(.isHeader)
-          .padding(.top, 52).padding(.bottom, 1)
+        HStack(spacing: 9) {
+          Image("Mark").resizable().scaledToFit().frame(width: 36, height: 36)
+            .accessibilityHidden(true)
+          Text("edensplit").font(.custom("Montserrat-Bold", size: 38, relativeTo: .largeTitle))
+            .tracking(-1.0).lineLimit(1).minimumScaleFactor(0.6)
+            .accessibilityAddTraits(.isHeader)
+        }.padding(.top, 52).padding(.bottom, 1)
         ForEach(store.groups.filter { !$0.archived }) { g in GroupCard(g: g) }
         if store.groups.isEmpty {
           ContentUnavailableView(

@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -43,7 +44,8 @@ public class MainActivityTest {
         root = controller.get().getWindow().getDecorView();
         await("Create a group");
         assertNotNull(find(root, "edensplit"));
-        assertNotNull(find(root, "es"));
+        View groupsTab = (View) find(root, "Groups").getParent();
+        assertNotNull(first(groupsTab, v -> v instanceof ImageView image && image.getDrawable() != null));
         assertNull(find(root, "Explore a sample"));
     }
 

@@ -72,8 +72,8 @@ struct Dock: View {
             } label: {
               VStack(spacing: 2) {
                 if tab == .groups {
-                  Text("es").font(.custom("Montserrat-Bold", size: 26, relativeTo: .title2))
-                    .tracking(-1.3).frame(height: 25)
+                  Image("Mark").renderingMode(.template).resizable().scaledToFit()
+                    .frame(width: 25, height: 25)
                 } else {
                   Image(systemName: tab.icon).font(.system(size: 21, weight: .medium)).frame(
                     height: 25)
